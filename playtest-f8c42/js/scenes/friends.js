@@ -44,7 +44,7 @@ export function renderFriends(params,ctx){
  }
  function display(revealed=-1){
   screen();const s=packs(),end=s.cursor===3;
-  const title=el('h1',{},end?'Choose a friend':s.cursor?'Who’s next?':'Who’s inside?');
+  const title=el('h1',{},end?'Your new cards!':s.cursor?'Who’s next?':'Who’s inside?');
   const row=el('div',{class:'revealhand'});area.append(title,row);
   s.hand.forEach((id,i)=>{
    const mon=pokemonById(id),flipped=i<s.cursor;
@@ -74,7 +74,7 @@ export function renderFriends(params,ctx){
   const pages=Math.max(1,Math.ceil(order.length/6));page=Math.min(pages-1,Math.max(0,page));
   const grid=el('div',{class:'owned-grid'});
   for(const id of order.slice(page*6,page*6+6))grid.append(cardEl(pokemonById(id),{onTap:()=>visit(id,album)}));
-  const prev=button('Previous',()=>{page--;album()},'quiet'),next=button('Next',()=>{page++;album()},'quiet');
+  const prev=key('Previous',()=>{page--;album()},'round-key',mark('prev')),next=key('Next',()=>{page++;album()},'round-key',mark('next'));
   prev.disabled=page===0;next.disabled=page>=pages-1;
   area.append(el('h1',{},'My Pokémon'),grid,el('div',{class:'buddyfoot'},pages>1?prev:null,
     s.hand.length||s.waiting?button([icon('star'),rewardLabel()],opening,'album-pack'):inStory||params.drill?null:button('Habitats',()=>ctx.go('pokedex')),

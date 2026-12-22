@@ -40,7 +40,7 @@ export function baseCamp(root,ctx){
  const hero=el('div',{class:'camp-cast'},charImg('assets/characters/alex/alex-ready.png','camp-alex','Alex'));
  const pet=key(pal.name,()=>{audio.playExclusive(clip.name(pal.id));pet.classList.remove('hop');void pet.offsetWidth;pet.classList.add('hop')},'camp-buddy',spriteImg(pal));
  hero.append(pet);
- const title=el('h1',{class:'club-logo'},span('club-ribbon','Alex’s'),span('club-title','Academy'));
+ const title=el('h1',{class:'club-logo','aria-label':'Alex’s Academy'},span('club-ribbon','Alex’s'),span('club-title','Academy'));
  const count=packs().waiting+Number(!!packs().hand.length);
  const entry=(name,to,params,img,cue,slot)=> {
     const b=key(name,()=>ctx.go(to,params),'door '+slot,span('door-art',icon(img)),span('door-text',name),mark('next'));
@@ -103,13 +103,13 @@ export function library(ctx){
  paint();choose();return root;
 }
 const groups={
- root:['Training',['numbers','Numbers','123'],['sounds','Letters','Aa'],['games','Play','games']],
+ root:['Training',['numbers','Numbers','123'],['sounds','Letters','Aa'],['games','Play','battle']],
  numbers:['Numbers',['math','Add & subtract','+ −'],['count','Counting','game-subitize'],['game-whatnext','What’s next?','game-whatnext']],
  count:['Counting',['game-subitize','Quick count','game-subitize'],['game-tenmore','Ten & more','train'],['bridge','Lantern Bridge','star']],
- sounds:['Letters',['game-soundmatch','Sounds','game-soundmatch'],['sand','Sand writing','build-word'],['words','Words','train']],
+ sounds:['Letters',['game-soundmatch','Sounds','game-soundmatch'],['sand','Sand words','build-word'],['words','Words','train']],
  words:['Words',['train','Build & feed','train'],['game-mywords','My words','build-word']],
- games:['Play',['worldmap','Catch','catch'],['battle','Battle','battle'],['creative','My room','stickers']],
- creative:['My room',['room','Decorate','pokedex'],['game-stickers','Stickers','stickers'],['game-pattern','Patterns','games']],
+ games:['Play',['worldmap','Catch','catch'],['battle','Battle','battle'],['creative','Create','stickers']],
+ creative:['Create',['room','Decorate','pokedex'],['game-stickers','Stickers','stickers'],['game-pattern','Patterns','games']],
  math:['Number play',['plus','Add','+'],['minus','Subtract','−']]
 };
 const parents={numbers:'root',count:'numbers',math:'numbers',sounds:'root',words:'sounds',games:'root',creative:'games'};
@@ -147,7 +147,14 @@ export function training(params,ctx){
       else ctx.go(id,{from:'games'});
     }
     const symbol=['123','Aa','+','−','+ −'].includes(img)?span('big-type',img):icon(img);
-    list.append(key(label,start,'activity paint-'+i,span('activity-img',symbol),span('activity-label',label)));
+    const button=key(label,start,'activity paint-'+i,span('activity-img',symbol),span('activity-label',label));
+    const cues={plus:()=>clip.line('trip-plus'),minus:()=>clip.line('trip-minus'),
+      'game-subitize':clip.gQuickCount,'game-soundmatch':clip.gSoundMatch,'game-whatnext':clip.gWhatNext,
+      train:clip.letsBuild,words:clip.letsBuild,numbers:()=>clip.line('trip-practice'),
+      math:()=>clip.line('trip-practice'),sounds:clip.gSoundMatch,battle:clip.battleStart,games:clip.playLearnIntro,
+      count:clip.gQuickCount,sand:()=>clip.line('sand-invite')};
+    if(cues[id])listen(button,cues[id]);
+    list.append(button);
  });
  root.append(heading(name,back,speak,group==='root'),list);
  if(group==='math'){

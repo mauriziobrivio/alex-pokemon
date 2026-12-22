@@ -1,7 +1,7 @@
 import {throwGame} from '../throw.js';
-import {forward,key,mark} from '../club.js';
+import {forward,key} from '../club.js';
 import {showFilm,programs,hasFilm} from '../cinema.js';
-import {attack,throwBall,trainer,mapWalk,landmark} from '../action.js';
+import {attack,trainer,mapWalk,landmark} from '../action.js';
 import {deck as deckFor,spots,discover,grantStop,reconcile} from '../discoveries.js';
 import {reactPose,atmosphere} from '../partners.js';
 import {sparkleBurst,centerOf,confetti} from '../fx.js';
@@ -14,7 +14,7 @@ import { award,packs } from '../rewards.js';
 import * as audio from '../audio.js';
 import * as music from '../music.js';
 import { sfx } from '../sfx.js';
-import { adventures, artPath, completed, helper, helperOptions, journey, nextPractice, progressKey, problems, choices, example, recordAttempt, unlocked, promote, stages } from '../arithmetic.js';
+import { adventures, artPath, helper, helperOptions, journey, nextPractice, progressKey, problems, choices, example, recordAttempt, unlocked, promote, stages } from '../arithmetic.js';
 
 const speakKey=k=>clip.line('trip-'+k);
 const sceneLines=key=>{
@@ -110,7 +110,7 @@ export function renderTrips(params={},ctx){
    const team=el('div',{class:'trip-team'});
    for(const pid of options.slice(page*3,page*3+3)){
      const friend=pokemonById(pid);
-     team.append(btn('guest',friend.name,()=>{write('guest.'+id,pid);go({id})},guest(pid),friend.name));
+     team.append(btn('guest',friend.name,()=>{write('guest.'+id,pid);go({id})},guest(pid),el('span',{class:'buddy-name'},friend.name)));
    }
    const shift=dir=>go({id,pick:true,page:page+dir});
    const nav=el('div',{class:'trip-buttons'},
@@ -247,7 +247,7 @@ export function renderTrips(params={},ctx){
  const level=stages.includes(params.range)&&params.range<=unlocked()?params.range:10;
  const turn=practice?nextPractice(level,params.op):0;
  const round=id?state.step%3:turn%3;
- const [painting,title,token,pid]=a?a.pages[stop]:[0,'Number play','star',([183,133,25,7,441,393,418,1,152,225])[turn%10]];
+ const [painting,title,,pid]=a?a.pages[stop]:[0,'Number play','star',([183,133,25,7,441,393,418,1,152,225])[turn%10]];
  const duel=!!a&&[2,5,8].includes(stop);
 
  const q=a?problems(id,state.lap)[state.step]:example(level,params.op==='plus'?'plus':'minus',turn);
@@ -259,7 +259,7 @@ export function renderTrips(params={},ctx){
  const photo=charImg(art,'trip-painting',title);
  const friend=btn('field-pal','Hear '+pokemonById(buddy).name,()=>{if(!done)speakName(buddy,friend)},guest(buddy));
  const visitor=btn('field-visitor','Hear '+wild.name,()=>{if(!done)speakName(pid,visitor)},guest(pid));
- const storyTitle=el('h2',{},a?(stop+1)+' / 10  ·  '+title:'Number play');
+ const storyTitle=el('h2',{},a?(stop+1)+' / 10  ·  '+title:minus?'Subtract':'Add');
  const body=el('div',{class:'sum-board'});
  const output=el('span',{class:'sum-output'},'?');
  const equation=el('div',{class:'sum-line'},el('span',{},String(start)),el('b',{},minus?'−':'+'),el('span',{},String(delta)),el('b',{},'='),output);
@@ -281,6 +281,7 @@ export function renderTrips(params={},ctx){
      const gain=el('div',{class:'catch-badge'}),meet=el('div',{class:'meet-scene caught'}),commands=el('div',{class:'trip-buttons'});
      main.append(gain,meet,commands);
      explore(meet,stop,commands,gain,prize);
+     if(prize)gain.prepend(charImg('assets/ui/pack.png','won-pack'));
      confetti(root);celebrate(meet.querySelector('.scout-lead'));
    },shelf);
    return root;
@@ -308,12 +309,13 @@ export function renderTrips(params={},ctx){
     const b=btn('sum-answer',String(value),()=>verify(value,b),String(value));
     picks.append(b);return b;
  });
- if(film){
+ if(film&&!prefersReducedMotion()){
     const movie=key('Replay scene',()=>showFilm(root,ctx,{id,index:stop,title,poster:art,finish:()=>{if(!done)replay()}}),'replay-scene','▶');
     stage.append(movie);
  }
  body.append(equation,picks,guide,controls);
  wrap.append(left,body);main.append(wrap);
+ if(String(start).length+String(delta).length+String(total).length>4)equation.classList.add('wide-numbers');
  function verify(selected,button){
    if(done||button.disabled||!ctx.alive())return;
    const current=id?journey(id):null;

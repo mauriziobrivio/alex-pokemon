@@ -1,8 +1,8 @@
 import {library,forward} from '../club.js';
 import {posterFor as coverFor,storyMotion,showFilm,bankToken,hasFilm} from '../cinema.js';
-import {listen} from '../attention.js';
+
 import {read,write} from '../storage.js';
-import {rewardLabel} from './friends.js';
+
 // Story Mode — the front-door chooser + two kinds of journey:
 //
 //  • COLLECT-ARCS (rainbow, wishstar) — a board of zones, tap ANY in any order,
@@ -409,6 +409,14 @@ function questPathSvg(arcId) {
     html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%"><defs><filter id="qglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="${ahead}" fill="none" stroke="rgba(255,216,106,0.28)" stroke-width="0.8" stroke-linecap="round" stroke-dasharray="2.4 2.4"/><path d="${inked}" fill="none" stroke="rgba(255,216,106,0.95)" stroke-width="1.4" stroke-linecap="round" filter="url(#qglow)"/>${forkWisps}${dada}</svg>` });
 }
 
+// Keep the map out of hit testing and screen-reader navigation during
+// story scenes, team selection and route choices. Restore on dismissal.
+function present(root,layer){
+  const before=[...root.children].map(node=>[node,!!node.inert]);
+  before.forEach(([node])=>{node.inert=true});
+  layer.dismiss=()=>{layer.remove();before.forEach(([node,was])=>{node.inert=was})};
+  root.append(layer);
+}
 function renderQuest(arcId, params, ctx) {
   story.ensureQuestFresh(arcId); // one-time: clear any pre-quest progress so the story starts at mission 1
   const v = ARC_VIEW[arcId];
@@ -444,7 +452,7 @@ function renderQuest(arcId, params, ctx) {
     const trav = el('div', { class: 'quest-team', 'aria-label': 'Your team' });
     team.forEach((id) => { const p = pokemonById(id); if (p) { const s = spriteImg(p); s.classList.add('quest-team__one'); trav.append(s); } });
     map.append(trav);
-    if(Object.keys(getPokedex()).length>=3)root.append(el('button',{class:'sunbtn squad',onClick:()=>pickTeam(true)},icon('pokedex'),'Team'));
+    if(Object.keys(getPokedex()).length>=3)root.append(el('button',{class:'sunbtn squad quiet',onClick:()=>pickTeam(true)},icon('pokedex'),'Team'));
   }
 
   const cast = el('div', { class: 'story__cast' },
@@ -467,8 +475,7 @@ function renderQuest(arcId, params, ctx) {
     if(arcId==='savemama'&&m.zone==='bridge'&&state==='done'){ctx.go('bridge',{returnArc:arcId});return}
     if (state === 'current') {
       if (m.kind === 'fork') { ctx.after(220, () => { if (ctx.alive()) chooseFork(m); }); return; } // the choose-your-path moment
-      if(zoneExists(m.zone)){root.starting=true;audio.playExclusive(clip.zone(m.zone)).then(()=>{root.starting=false;if(ctx.alive()&&!root.querySelector('.cutscene')&&!root.querySelector('.team-pick'))startMission(m)})}
-      else startMission(m);
+      root.starting=true;startMission(m);
     } else if (state === 'done') {
       const w = m.kind === 'fork' ? (story.chosenBranch(arcId) || {}).word : m.word;
       if (w) audio.speak(clip.word(w)); // a gentle review — Dada says the word found here (no re-earn)
@@ -508,7 +515,7 @@ function renderQuest(arcId, params, ctx) {
       river: '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M2 8c4-3 6 3 10 0s6-3 10 0M2 13c4-3 6 3 10 0s6-3 10 0M2 18c4-3 6 3 10 0s6-3 10 0" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>',
     };
     const LABEL = { mountain: 'Over the mountain', river: 'Along the river' };
-    const pick = (key, br) => { audio.play(sfx.pop()); story.setPath(arcId, key); overlay.remove(); ctx.after(200, () => { if (ctx.alive()) startBranch(m, br); }); };
+    const pick = (key, br) => { audio.play(sfx.pop()); story.setPath(arcId, key); overlay.dismiss(); ctx.after(200, () => { if (ctx.alive()) startBranch(m, br); }); };
     entries.forEach(([key, br]) => {
       const card = el('button', { class: `fork-pick__card fork-pick__card--${key}`, type: 'button', 'aria-label': LABEL[key] || key,
         onClick: () => pick(key, br) },
@@ -519,8 +526,8 @@ function renderQuest(arcId, params, ctx) {
     overlay.append(el('div', { class: 'panel fork-pick__panel' },
       el('h2', { class: 'panel__title' }, 'Which way, Alex?'),
       charImg(v.beatImg('fork'), 'fork-illustration', 'Mountain trail on the left, river on the right'), cards));
-    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.remove()}},icon('back'),'Back'));
-    root.append(overlay);
+    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.dismiss()}},icon('back'),'Back'));
+    present(root,overlay);
     audio.speak(clip.whichWay());
   }
 
@@ -540,11 +547,11 @@ function renderQuest(arcId, params, ctx) {
   if (story.allChaptersDone(arcId) && !story.finaleSeen(arcId)) {
     ctx.after(earnedZone ? 900 : 600, () => { if (ctx.alive()) showReunion(arcId, root, ctx); }); // climax → ending
   } else if (!story.openingSeen(arcId) && !earnedZone) {
-    ctx.after(450, () => { if (ctx.alive()) showOpening(arcId, root, ctx, afterOpening); });
+    showOpening(arcId, root, ctx, afterOpening);
   } else if (!story.hasTeam(arcId) && !earnedZone) {
-    ctx.after(450, () => { if (ctx.alive()) afterOpening(); }); // resumed mid-setup: pick the team
+    afterOpening(); // resumed mid-setup: pick the team
   } else if (earnedZone) {
-    ctx.after(450, () => { if (ctx.alive()) showBeat(earnedZone); }); // the story beat after the win → ink onward
+    showBeat(earnedZone); // the story beat after the win → ink onward
   } else {
     const cur = story.currentMission(arcId);
     ctx.after(500, () => { if (ctx.alive() && cur && zoneExists(cur.zone)) audio.speak(clip.suggest(cur.zone)); });
@@ -571,7 +578,7 @@ function renderQuest(arcId, params, ctx) {
     const overlay = el('div', { class: 'panel-overlay team-pick' });
     const grid = el('div', { class: 'team-pick__grid' });
     const go = el('button', { class: 'btn btn--big team-pick__go', type: 'button', disabled: true,
-      onClick: () => { if (chosen.length !== 3) return; audio.play(sfx.pop()); audio.speak(clip.greatChoice()); story.setTeam(arcId, chosen); overlay.remove(); ctx.go('story', { arc: arcId }); } }, "Let's go!"); // re-render the map with the team traveling along
+      onClick: () => { if (chosen.length !== 3) return; audio.play(sfx.pop()); audio.speak(clip.greatChoice()); story.setTeam(arcId, chosen); overlay.dismiss(); ctx.go('story', { arc: arcId }); } }, "Let's go!"); // re-render the map with the team traveling along
     caught.forEach((p) => {
       const cell = el('button', { class: 'team-pick__cell', type: 'button', 'aria-label': p.name, onClick: () => toggle(p.id, cell) });
       cell.append(spriteImg(p), el('span', { class: 'team-pick__name' }, p.name));
@@ -589,8 +596,8 @@ function renderQuest(arcId, params, ctx) {
     overlay.append(el('div', { class: 'panel team-pick__panel' },
       el('h2', { class: 'panel__title' }, 'Pick three friends!'), count, grid, go));
     // Only the explicit choice buttons can set a team.
-    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.remove();if(!editing)ctx.go('story')}},icon('back'),'Back'));
-    root.append(overlay);
+    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.dismiss();if(!editing)ctx.go('story')}},icon('back'),'Back'));
+    present(root,overlay);
     audio.speak(clip.pickTeam());
   }
 
@@ -678,9 +685,9 @@ function cutscene(root, ctx, { cls, bg, art, title, lines, cta, onDone, inscript
   if (title) caption.append(el('div', { class: 'cutscene__title' }, title));
   caption.append(el('button',{class:'replay-cut sunbtn','aria-label':'Replay',onClick:()=>{film?.restart();audio.clearVoice();audio.speakSequence(lines.map(fn=>fn()))}},icon('replay')));
   caption.append(el('button', { class: 'btn btn--big cutscene__cta', type: 'button',
-    onClick: () => { film?.stop();audio.clearVoice();audio.play(sfx.pop()); overlay.remove(); if (onDone) onDone(); } }, cta || 'Next'));
+    onClick: () => { film?.stop();audio.clearVoice();audio.play(sfx.pop()); overlay.dismiss(); if (onDone) onDone(); } }, cta || 'Next'));
   overlay.append(stage, caption);
-  root.append(overlay);
+  present(root,overlay);
   requestAnimationFrame(() => overlay.classList.add('is-in'));
   if (lines && lines.length) audio.speakSequence(lines.map((fn) => fn()));
   return overlay;

@@ -19,7 +19,7 @@ import { tenFrame } from '../tenframe.js';
 import { isCaught, recordCatch, markFoil } from '../game.js';
 import { openPack } from '../cards.js';
 import { typeBadges } from '../typeicon.js';
-import { earn, tokenCta as ctaForArc } from '../story.js';
+import { earn } from '../story.js';
 import * as quests from '../quests.js';
 import * as music from '../music.js';
 import { confetti, sparkleBurst, centerOf, haloRing } from '../fx.js';

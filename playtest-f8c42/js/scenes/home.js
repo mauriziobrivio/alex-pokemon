@@ -1,15 +1,9 @@
-import {tools,read} from '../storage.js';
-import {rewardLabel} from './friends.js';
-// Home base (bg-lab): Dada greets Alex by name, Mama and his companion are here,
-// the four destinations, and a GENTLE optional quest + sticker collection. A
-// grown-up settings panel hides behind a press-and-hold gear.
-
-import { el, spriteImg, charImg, icon, stickerImg } from '../ui.js';
+import {tools} from '../storage.js';
+import {el,icon,stickerImg} from '../ui.js';
 import * as audio from '../audio.js';
 import { clip, PRAISE_COUNT, rnd } from '../voices.js';
 import { sfx } from '../sfx.js';
-import { PLAYER_NAME, pokemonById, ZONES } from '../data.js';
-import { getStarterId, getSettings, setSettings, resetAll, caughtCount } from '../game.js';
+import { getSettings, setSettings, resetAll } from '../game.js';
 import * as quests from '../quests.js';
 import * as music from '../music.js';
 import { openProgress } from '../progress.js';
@@ -45,18 +39,6 @@ function celebrateQuest(root, reward) {
     haloRing(root, c.x, c.y, { size: 200, dur: 950 });
     driftSparkles(root, c.x, c.y, 7);
   });
-}
-
-function buildStickerStrip(root) {
-  const stickers = quests.getStickers();
-  const strip = el('button', { class: 'sticker-strip', type: 'button', 'aria-label': 'My stickers', onClick: () => openStickers(root) });
-  strip.append(icon('stickers', 'sticker-strip__cap'));
-  if (!stickers.length) strip.append(el('span', { class: 'sticker-strip__hint' }, 'Stickers'));
-  else {
-    stickers.slice(-6).forEach((s) => strip.append(stickerImg(s, 'sticker-strip__one')));
-    if (stickers.length > 6) strip.append(el('span', { class: 'sticker-strip__more' }, `+${stickers.length - 6}`));
-  }
-  return strip;
 }
 
 function openStickers(root) {

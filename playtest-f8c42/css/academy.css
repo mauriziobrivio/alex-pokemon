@@ -208,3 +208,70 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
 @media(prefers-reduced-motion:reduce){
  .scene *,.scene{animation:none!important;transition:none!important}
 }
+/* Fit long names, keep full figures inside their frames and leave room for
+   the iPad's browser chrome in either orientation. */
+.camp-buddy .sprite,.trip-main .guest .sprite,.throw-wild .sprite,.activity-img{display:block;min-width:0;min-height:0}
+.camp-buddy .sprite img,.throw-wild .sprite img{display:block;width:100%;height:100%;object-fit:contain}
+.trip-main .guest.sunbtn{display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;justify-items:center;gap:.45vmin;padding:1.6vmin .7vmin 1.15vmin}
+.trip-main .guest.sunbtn .sprite{position:relative;width:100%;height:100%;aspect-ratio:auto}
+.trip-main .guest.sunbtn .sprite img{position:absolute;inset:0;display:block;object-position:center bottom}
+.trip-main .guest .buddy-name{max-width:100%;line-height:1.1;font-size:clamp(15px,2.4vmin,29px);white-space:nowrap;letter-spacing:-.02em}
+.clubhouse .activity .ic{height:80%;width:80%;left:10%;top:10%;object-fit:contain}
+.scene.story.story--journey{background:radial-gradient(ellipse at 42% 100%,#26577b,#0d274a)}
+.scene.story .story__title{color:#ffefb9;text-shadow:0 .09em #041f3e}
+.scene.story .quest-stop--locked .quest-stop__dot{background:#193b5ee3;color:#fffbef;border:2px solid #fff9d6c9;box-shadow:0 3px #112c4b}
+.scene.story .quest-stop--current .quest-stop__dot{color:var(--deep);background:var(--shine);box-shadow:0 0 0 4px #ffcd35,0 0 0 7px var(--deep),0 .9vmin 1vmin #19193799}
+.scene.story .quest-stop__label{opacity:1;color:white;background:#122e51ef;text-shadow:none}
+.scene.story .quest-stop--locked .quest-stop__label{visibility:hidden}
+.scene.story .quest-stop--current{z-index:5}
+.scene.story .quest-stop__pulse{border-color:white}
+.scene.story .quest-team{left:auto;right:2%;bottom:3%;box-shadow:0 3px #1834544d}
+.scene.story .story__cast{position:absolute;bottom:2.5%;right:7%;margin:0;pointer-events:none}
+.scene.story .story__cast .char{height:min(17vw,17vh)}
+.scene.story .gold-go{margin-top:1.5vh}
+.scene.story .story__map{flex-shrink:0}
+.scene.story.story--quest .story__map{height:58vh;max-height:62vh;margin-top:1.6vmin}
+.scene.story.story--quest>.gold-go{margin-top:3vh}
+.scene.story .team-pick__grid{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1.5vmin}
+.team-pick__panel .team-pick__cell{border-radius:2.3vmin;border:3px solid #193f61}
+.team-pick__panel .team-pick__cell.is-chosen{background:#ffdf72;border-color:#bf6b17}
+.team-pick__panel .team-pick__cell.is-chosen:after{content:'✓';position:absolute;right:5%;top:3%;color:white;background:#157154;border-radius:50%;width:1.55em;height:1.55em;font-weight:900;display:grid;place-items:center}
+.team-pick__panel .team-pick__cell{position:relative}
+.scene.buddies .card__name:not(.card__name--premium){top:84%;width:77%;font-size:clamp(11px,1.77vh,17px)}
+.buddies .owned-grid:has(>.card:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.buddies .round-key:disabled{opacity:.42}
+.scene.game:not(.room,.game-stickers){background:linear-gradient(146deg,#0d4a7780,#10355dbf),url('../../assets/backgrounds/bg-meadow.png') center/cover}
+.scene .game__panel:not(:empty){padding:clamp(16px,3.8vmin,44px) 2vmin;max-height:84dvh;overflow:auto}
+.scene .battle__tray:empty{border:0;box-shadow:none;background:none}
+.scene .battle__tray:not(:empty){padding:1.7vmin 1.2vmin 2.8vmin}
+.scene .battle__tray .q-prompt,.scene .battle__tray .battle__title{color:var(--deep);text-shadow:none}
+.scene .numbtn:not(.is-wrong,.is-dimmed,.trace),.scene .tile:not(.tile--used,.trace),.scene .sand-letter:not(.read-sound){border:var(--rim) solid var(--deep);background:linear-gradient(white,#d9f3ff);box-shadow:inset 0 .4vmin white,0 .65vmin #87bacc,0 1vmin var(--deep);color:var(--deep);text-shadow:none;font-weight:950}
+.scene .numbtn.lettertile:not(.is-wrong,.is-dimmed,.trace),.scene .tile:not(.tile--used,.trace){background:linear-gradient(#fffdf3,#ffe19a);box-shadow:0 .65vmin #c6854a,0 1vmin var(--deep)}
+.scene .whatnext__anchor{color:#0a5d96}
+.equations .sum-line.wide-numbers{font-size:min(5.15vw,8vh)}
+.equations .sum-board.solved .sum-output{border-style:solid;border-color:#19785a;background:#b9f1ca;color:#10563f}
+.equations .sum-board:not(.solved) .sum-message:empty:before{content:'✦';color:#d69827}
+.equations .sum-board:not(.solved) .sum-message{transform:translateY(.5vmin)}
+.equations .sum-board:not(.solved) .sum-tools{height:clamp(24px,4.7vmin,44px)}
+.equations .sum-board:not(.solved){margin-bottom:4.3vmin}
+.equations .sum-board:not(.solved) .sum-tools:before{content:'';display:block;height:.38vmin;border-radius:3vmin;width:41%;background:linear-gradient(90deg,transparent,#dca453,transparent)}
+.throw-game .throw-wild{height:35%}
+.won-pack{display:block;width:2em;height:2.1em;object-fit:contain;transform:rotate(-10deg)}
+@media(max-aspect-ratio:1/1){
+ .camp-cast{height:38%;bottom:41%;width:57%;left:21%}
+ .camp-dock .club-logo{bottom:calc(100% + 45.7vh);font-size:min(9vw,7.15vh)}
+ .camp-dock .door{height:max(74px,9vh)}
+ .camp-dock .story-door{height:max(80px,10.4vh)}
+ .scene.story .story__cast{bottom:1.5%;right:5%}
+ .scene.story .story__cast .char{height:13vh}
+ .scene.story.story--quest .story__map{margin-top:3.4vh}
+ .scene.story .quest-stop--current .quest-stop__label{font-size:1.7vmin}
+ .scene.story .quest-stop{min-width:55px;min-height:55px;width:7.8vw;height:7.8vw}
+ .scene.equations .sum-line.wide-numbers{font-size:7.3vmin}
+ .scene.equations .sum-board:not(.solved){margin-bottom:calc(6vh - 4.7vmin)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:650px){
+ .scene.story.story--quest .story__map{height:54vh;min-height:0}
+ .scene.story .story__cast .char{height:14vh}
+ .expeditions .trip-main{gap:1.5vh}
+}

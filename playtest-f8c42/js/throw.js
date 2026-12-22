@@ -5,9 +5,12 @@ import {mark} from './club.js';
 
 // One gentle sweep per 2.4s. The centre of the track is always the target.
 // Each ball spans a wider interval and the last one always lands.
-const widths=[.34,.50,.70,1];
+const widths=[.40,.56,.74,1];
 export function aim(ms,turn){
- const pos=(1-Math.cos(Math.max(0,ms)*Math.PI/1200))/2;
+ // A slow pass through the centre makes letting go forgiving on touch.
+ const phase=Math.max(0,ms)%2400/1200;
+ const t=(phase<=1?phase:2-phase)*2-1;
+ const pos=.5+.5*(.56*t+.44*t*t*t);
  return {pos,good:Math.abs(pos-.5)<=widths[turn]/2};
 }
 export function throwGame(host,ctx,mon,landscape,win,back){
@@ -21,10 +24,16 @@ export function throwGame(host,ctx,mon,landscape,win,back){
  const pin=el('span',{class:'throw-pin'});
  const rail=el('div',{class:'throw-track'},zone,pin);
  const button=el('button',{class:'throw-pad',type:'button','aria-label':'Hold, then release on the check mark to catch '+mon.name});
- const exit=el('button',{class:'throw-back club-key round-key','aria-label':'Back',onClick:()=>{active=false;back()}},mark('prev'));
+ const exit=el('button',{class:'throw-back club-key round-key','aria-label':'Back',onClick:()=>{clear();back()}},mark('prev'));
  const hand=icon('tap','hold-finger');
  const hud=el('div',{class:'throw-hud'},prompt,rail,button);
  layer.append(exit,queue,wild,hud);
+ const below=[...host.children].map(node=>[node,!!node.inert]);
+ below.forEach(([node])=>{node.inert=true});
+ function clear(){
+   active=false;layer.remove();
+   below.forEach(([node,was])=>{node.inert=was});
+ }
  host.append(layer);
  let turn=0,held=null,start=0,busy=false,active=true;
  function reset(){
@@ -44,6 +53,7 @@ export function throwGame(host,ctx,mon,landscape,win,back){
     const {pos,good}=aim(performance.now()-start,turn);
     pin.style.left=(pos*100)+'%';
     layer.classList.toggle('on-mark',good);
+    if(good&&!reduced&&prompt.textContent!=='Let go!')audio.play(sfx.sparkle());
     const label=good?'Let go!':'Hold…';
     if(prompt.textContent!==label)prompt.textContent=label;
     requestAnimationFrame(move);
@@ -77,7 +87,7 @@ export function throwGame(host,ctx,mon,landscape,win,back){
       for(let j=0;j<3&&!reduced;j++)ctx.after(j*245,()=>{if(live())audio.play(sfx.wobble())});
       ctx.after(reduced?110:770,()=>{
         if(!live())return;
-        active=false;layer.remove();audio.play(sfx.catch());win();
+        clear();audio.play(sfx.catch());win();
       });
     });
  }
