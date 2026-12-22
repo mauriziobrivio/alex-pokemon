@@ -3,7 +3,7 @@
 import {el, charImg, icon, spriteImg} from './ui.js';
 import {pokemonById} from './data.js';
 import {read,write,tripTrial} from './storage.js';
-import {programs,posterFor,showFilm,hasFilm,showChapter,savedadaEndingPoster} from './cinema.js';
+import {programs,posterFor,showFilm,hasFilm,showChapter,savedadaEndingPoster,hasAnimatedChapter} from './cinema.js';
 import {adventures,journey,stages,unlocked} from './arithmetic.js';
 import {earnedCount,totalChapters} from './story.js';
 import {clip} from './voices.js';
@@ -58,6 +58,13 @@ function heading(name,back,replay,home=false){
  return el('header',{class:'club-head'},round(home?'Home':'Back',back,home?'home':'prev'),el('h1',{},name),round('Hear again',replay,'sound'));
 }
 const books=['snow','car','sea','savedada','savemama','rainbow','wishstar'];
+const pilotScenes={
+ savedada:{key:'savedada-13',poster:savedadaEndingPoster,title:'Home together',label:'Watch ending',lines:()=>[clip.dadaEnding()]},
+ savemama:{key:'savemama-14',poster:'assets/screens/scene-saving-mama-ending.webp',title:'Home together',label:'Watch ending',lines:()=>[clip.mamaEnding()]},
+ snow:{key:'snow-11',index:10,poster:'assets/screens/trip-snow4.webp',title:'Christmas is saved!',label:'Watch ending',lines:()=>[clip.line('trip-snow4')]},
+ car:{key:'caracas-04',index:3,poster:'assets/screens/trip-car2.webp',title:'Up El Ávila',label:'Watch cable car',lines:()=>[clip.line('trip-car2')]},
+ sea:{key:'sea-01',index:0,poster:'assets/screens/trip-sea1.webp',title:'The singing shell',label:'Watch scene',lines:()=>[clip.line('trip-sea1')]}
+};
 let browsing;
 export function library(ctx){
  music.play('home');
@@ -85,7 +92,8 @@ export function library(ctx){
     const go=forward(label,start);
     page.replaceChildren(charImg(posterFor(id),'book-cover',title),progress,
        el('div',{class:'book-copy'},el('h2',{},title),go));
-    if(id==='savedada'&&tripTrial)page.append(key('Watch ending',()=>showChapter(root,ctx,{id,poster:savedadaEndingPoster,title:'Home together',lines:[clip.dadaEnding()]}),'book-film',span('film-play','▶'),'Watch ending'));
+    const pilot=pilotScenes[id];
+    if(pilot&&tripTrial&&hasAnimatedChapter(pilot.key))page.append(key(pilot.label,()=>showChapter(root,ctx,{id,index:pilot.index,poster:pilot.poster,title:pilot.title,lines:pilot.lines()}),'book-film'+(hasFilm(id)?' book-film-secondary':''),span('film-play','▶'),pilot.label));
     if(hasFilm(id))page.append(key('Watch movie',()=>showFilm(root,ctx,{id,startGame:start}),'book-film',span('film-play','▶'),'Watch movie'));
     if(trip&&read('guest.'+id))page.append(key('See route',()=>ctx.go('trips',{id,view:'map'}),'book-map round-key',mark('map')));
     pages.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
