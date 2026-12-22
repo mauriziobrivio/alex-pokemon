@@ -14,14 +14,26 @@ export const programs = {
   rainbow:['Rainbow','cover-rainbow.webp'],
   wishstar:['Wish Stars','cover-wishstar.webp']
 };
-const reviewed=new Set(["caracas-01", "caracas-02", "caracas-03", "caracas-04", "caracas-05", "caracas-06", "caracas-07", "caracas-08", "caracas-09", "caracas-10", "caracas-11", "caracas", "snow-03", "snow-05", "snow-06", "snow-07"]);
+const reviewed=new Set(["caracas-01", "caracas-02", "caracas-03", "caracas-04", "caracas-05", "caracas-06", "caracas-07", "caracas-08", "caracas-09", "caracas-10", "caracas-11", "snow-03", "snow-05", "snow-06", "snow-07"]);
+// The full films have their own soundtracks. The original Caracas feature
+// stays in the main game. New films live in the practice preview.
+const previewFilms=new Set(['snow']);
+function filmSource(id,index,branch){
+ if(index==null){
+   if(id==='car')return 'video/caracas.mp4';
+   return previewFilms.has(id)?'playtest-f8c42/video/'+id+'.mp4':null;
+ }
+ const stem=id==='car'?'caracas':id==='savemama'&&branch==='river'?'savemama-river':id;
+ const key=stem+'-'+String(index+1).padStart(2,'0');
+ return reviewed.has(key)?'video/'+key+'.mp4':null;
+}
 export function hasFilm(id,index,branch){
- const name=id==='car'?'caracas':id==='savemama'&&branch==='river'?'savemama-river':id;
- return reviewed.has(name+(index==null?'':'-'+String(index+1).padStart(2,'0')));
+ return !!filmSource(id,index,branch);
 }
 export const posterFor=id=>'assets/screens/'+programs[id][1];
 export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[id][0],finish=()=>{},startGame,branch}){
- if(!hasFilm(id,index,branch)){finish(false);return}
+ const src=filmSource(id,index,branch);
+ if(!src){finish(false);return}
  const movie=index==null;
  if(root.classList.contains?.('in-cinema'))return;
  if(!movie&&prefersReducedMotion()){finish(false);return}
@@ -68,8 +80,15 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
    const n=Math.round(video.duration);
    bar.querySelector('strong').textContent=title+'  ·  '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
  });
- video.addEventListener('playing',()=>{started=true});
- video.addEventListener('ended',()=>{if(!movie)close(true)});
+ const replay=movie?el('button',{
+   type:'button',class:'club-key gold-go feature-replay','aria-label':'Replay movie',
+   onClick:()=>{if(active){video.currentTime=0;play()}}
+ },'↶ Replay'):null;
+ video.addEventListener('playing',()=>{started=true;replay?.remove()});
+ video.addEventListener('ended',()=>{
+   if(!movie){close(true);return}
+   if(active&&replay)layer.append(replay);
+ });
  video.addEventListener('error',()=>{
    if(!active)return;
    if(!movie){close(false);return}
@@ -80,10 +99,10 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
    if(!movie)close(false);
    else bar.querySelector('strong').textContent='Tap ▶ to watch';
  };
- const stem=id==='car'?'caracas':id==='savemama'&&branch==='river'?'savemama-river':id;
- video.src='video/'+stem+(movie?'':'-'+String(index+1).padStart(2,'0'))+'.mp4';
+ video.src=src;
  // Start in the tap that opened the scene, without waiting on a fetch.
- try{video.play()?.catch(blocked)}catch{blocked()}
+ function play(){try{video.play()?.catch(blocked)}catch{blocked()}}
+ play();
  if(!active)return;
  if(!movie){
    ctx.after(3200,()=>{if(!started)close(false)});
