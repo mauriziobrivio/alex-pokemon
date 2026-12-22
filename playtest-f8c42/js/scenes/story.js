@@ -1,5 +1,5 @@
 import {literacyPlan} from './literacy.js';
-import {library,forward} from '../club.js';
+import {library,forward,watchScene} from '../club.js';
 import {posterFor as coverFor,storyMotion,showFilm,showChapter,bankToken,hasFilm} from '../cinema.js';
 
 import {read,write} from '../storage.js';
@@ -267,24 +267,16 @@ function renderJourney(arcId, params, ctx) {
   } else {
     const next = story.nextChapterZone(arcId);
     if (!greeted[arcId]) {
-      ctx.after(400, () => {
-        if(!next){if(!root.classList.contains('in-cinema'))audio.speak(v.clips.more());return}
-        if(story.earnedCount(arcId)||prefersReducedMotion()){
-          audio.speakSequence([v.clips.intro(),clip.suggest(next)]);return;
-        }
-        const intro=el('div',{class:'collection-intro'},charImg(coverFor(arcId),'intro-art'));
-        let playing,open=true;
-        const hidden=[...root.children].map(node=>[node,!!node.inert]);
-        hidden.forEach(([node])=>{node.inert=true});
-        const close=()=>{if(!open||!ctx.alive())return;open=false;playing?.stop();intro.remove();
-          hidden.forEach(([node,was])=>{node.inert=was});
-          audio.clearVoice();audio.speak(clip.suggest(next))};
-        intro.append(el('button',{class:'sunbtn intro-next',type:'button',onClick:close},'Play ›'));
-        root.append(intro);
-        playing=storyMotion(intro,ctx,arcId+'-01');
-        audio.speak(v.clips.intro());
-        ctx.after(20000,close);
-      });
+      if(next && !story.earnedCount(arcId) && !prefersReducedMotion()){
+        const begin=()=>watchScene(root,ctx,arcId,()=>audio.speak(clip.suggest(next)));
+        if(ctx.onMount)ctx.onMount(begin);else begin();
+      }else{
+        ctx.after(400,()=>{
+          if(root.classList.contains('in-cinema'))return;
+          if(next)audio.speakSequence([v.clips.intro(),clip.suggest(next)]);
+          else audio.speak(v.clips.more());
+        });
+      }
     } else if (next) {
       ctx.after(500, () => audio.speak(clip.suggest(next)));
     } else {

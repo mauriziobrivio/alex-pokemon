@@ -61,10 +61,17 @@ const books=['snow','car','sea','savedada','savemama','rainbow','wishstar'];
 const pilotScenes={
  savedada:{key:'savedada-13',poster:savedadaEndingPoster,title:'Home together',label:'Watch ending',lines:()=>[clip.dadaEnding()]},
  savemama:{key:'savemama-14',poster:'assets/screens/scene-saving-mama-ending.webp',title:'Home together',label:'Watch ending',lines:()=>[clip.mamaEnding()]},
- snow:{key:'snow-11',index:10,poster:'assets/screens/trip-snow4.webp',title:'Christmas is saved!',label:'Watch ending',lines:()=>[clip.line('trip-snow4')]},
+ snow:{key:'snow-01',index:0,poster:'assets/screens/trip-snow1.webp',title:'The lost bell',label:'Watch opening',lines:()=>[clip.line('trip-snow1')]},
+ rainbow:{key:'rainbow-01',index:0,poster:'playtest-f8c42/video/rainbow-01.webp',title:'The rainbow feather',label:'Watch opening',lines:()=>[clip.storyIntro()],cue:()=>({at:8.2,url:clip.featherFound()})},
+ wishstar:{key:'wishstar-01',index:0,poster:'playtest-f8c42/video/wishstar-01.webp',title:'Make a wish',label:'Watch opening',lines:()=>[clip.wishIntro()],cue:()=>({at:4.4,url:clip.makeAWish()})},
  car:{key:'caracas-04',index:3,poster:'assets/screens/trip-car2.webp',title:'Up El Ávila',label:'Watch cable car',lines:()=>[clip.line('trip-car2')]},
  sea:{key:'sea-01',index:0,poster:'assets/screens/trip-sea1.webp',title:'The singing shell',label:'Watch scene',lines:()=>[clip.line('trip-sea1')]}
 };
+// The book shelf and the first visit to the map share the same film and recording.
+export function watchScene(root,ctx,id,finish){
+ const scene=pilotScenes[id];
+ showChapter(root,ctx,{id,index:scene.index,poster:scene.poster,title:scene.title,lines:scene.lines(),cue:scene.cue?.(),finish});
+}
 let browsing;
 export function library(ctx){
  music.play('home');
@@ -93,7 +100,7 @@ export function library(ctx){
     page.replaceChildren(charImg(posterFor(id),'book-cover',title),progress,
        el('div',{class:'book-copy'},el('h2',{},title),go));
     const pilot=pilotScenes[id];
-    if(pilot&&tripTrial&&hasAnimatedChapter(pilot.key))page.append(key(pilot.label,()=>showChapter(root,ctx,{id,index:pilot.index,poster:pilot.poster,title:pilot.title,lines:pilot.lines()}),'book-film'+(hasFilm(id)?' book-film-secondary':''),span('film-play','▶'),pilot.label));
+    if(pilot&&tripTrial&&hasAnimatedChapter(pilot.key))page.append(key(pilot.label,()=>watchScene(root,ctx,id),'book-film'+(hasFilm(id)?' book-film-secondary':''),span('film-play','▶'),pilot.label));
     if(hasFilm(id))page.append(key('Watch movie',()=>showFilm(root,ctx,{id,startGame:start}),'book-film',span('film-play','▶'),'Watch movie'));
     if(trip&&read('guest.'+id))page.append(key('See route',()=>ctx.go('trips',{id,view:'map'}),'book-map round-key',mark('map')));
     pages.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));

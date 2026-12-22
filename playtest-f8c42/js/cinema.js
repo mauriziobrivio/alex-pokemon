@@ -126,6 +126,9 @@ const shots={
 export const CHAPTER_SECONDS=20;
 // Reviewed, genuine full-motion clips live in the isolated playtest folder.
 const approvedMotion={
+  'rainbow-01':{src:'playtest-f8c42/video/rainbow-01.mp4',seconds:15.041667},
+  'wishstar-01':{src:'playtest-f8c42/video/wishstar-01.mp4',seconds:15.041667},
+  'snow-01':{src:'playtest-f8c42/video/snow-01.mp4',seconds:15.041667},
   'savedada-13':{src:'playtest-f8c42/video/savedada-13.mp4',seconds:15.041667},
   'savemama-14':{src:'playtest-f8c42/video/savemama-14.mp4',seconds:15.041667},
   'caracas-04':{src:'playtest-f8c42/video/caracas-04.mp4',seconds:15.041667},
@@ -176,20 +179,19 @@ export function storyMotion(frame,ctx,painting,classes='story-motion',delay=0){
    timer=setTimeout(complete,seconds*1000+(approved&&v?5000:0));
  }
  function stop(){if(!live)return;live=false;done=null;clearTimeout(timer);frame.classList.remove('cinematic-playing','cinematic-complete');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}sparks.remove();clock.remove()}
- if(delay)ctx.after(delay,restart);else restart();
+ if(delay!==null){if(delay)ctx.after(delay,restart);else restart()}
  return {restart,stop,seconds};
 }
 
 // A chapter is separate from the complete movie. All adventures can use this
 // without a new video asset and the original full movies remain untouched.
-export function showChapter(root,ctx,{id,index,poster,title,lines=[],finish=()=>{}}){
+export function showChapter(root,ctx,{id,index,poster,title,lines=[],cue,finish=()=>{}}){
  if(root.classList.contains('in-cinema'))return;
- const still=prefersReducedMotion();
- let open=true,run=0,motion=null;
+ let open=true,run=0,motion=null,cuePending=false;
  const prior=document.activeElement,hidden=[...root.children].map(n=>[n,!!n.inert]);
  const frame=el('div',{class:'chapter-picture'},el('img',{src:poster,alt:title,draggable:false}));
  const close=()=>{if(!open)return;open=false;run++;motion?.stop();audio.clearVoice();layer.remove();root.classList.remove('in-cinema');hidden.forEach(([n,was])=>n.inert=was);if(!ctx.alive())return;prior?.focus?.({preventScroll:true});finish(true)};
- const play=()=>{if(!open||!ctx.alive())return;const token=++run;audio.clearVoice();motion?.restart(()=>{if(open&&token===run)close()});audio.speakSequence(lines)};
+ const play=()=>{if(!open||!ctx.alive())return;const token=++run;cuePending=!!cue;audio.clearVoice();motion?.restart(()=>{if(open&&token===run)close()});audio.speakSequence(lines)};
  const skip=el('button',{class:'sunbtn film-go',type:'button',onClick:close},'Skip ›');
  const replay=el('button',{class:'sunbtn film-back',type:'button',onClick:play},'↶ Replay');
  const bar=el('div',{class:'chapter-bar'},el('h2',{},title),el('div',{class:'chapter-actions'},replay,skip));
@@ -197,7 +199,17 @@ export function showChapter(root,ctx,{id,index,poster,title,lines=[],finish=()=>
  hidden.forEach(([n])=>n.inert=true);root.classList.add('in-cinema');root.append(layer);
  layer.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  const key=id==='car'?'caracas':id;
- motion=storyMotion(frame,ctx,Number.isInteger(index)?key+'-'+String(index+1).padStart(2,'0'):poster,'story-motion chapter-video');
+ motion=storyMotion(frame,ctx,Number.isInteger(index)?key+'-'+String(index+1).padStart(2,'0'):poster,'story-motion chapter-video',null);
+ // Use film time for the second cue so buffering and Replay keep the line in sync.
+ const film=frame.querySelector('video');
+ if(cue&&film){
+   audio.preload(cue.url);
+   film.addEventListener('timeupdate',()=>{
+     if(!open||!cuePending||!ctx.alive()||film.currentTime<cue.at)return;
+     cuePending=false;
+     audio.speak(cue.url);
+   });
+ }
  play();
 }
 // A newly earned feather or star flies from its real map location into
