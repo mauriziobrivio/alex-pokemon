@@ -1,6 +1,6 @@
 /* Christmas edition. A failed shell install leaves the active worker intact.
    A completed update waits for the previous game's tabs to close. */
-const VERSION='dada-academy-v54';
+const VERSION='dada-academy-v55';
 const SHELL=[
  "video/snow-03.mp4",
  "video/snow-05.mp4",
@@ -1625,7 +1625,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  catch(error){await caches.delete(VERSION);throw error}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const key of await caches.keys())if(/^dada-academy-v\d+$/.test(key)&&Number(key.split('-v')[1])<53)await caches.delete(key);
+ for(const key of await caches.keys())if(/^dada-academy-v\d+$/.test(key)&&Number(key.split('-v')[1])<54)await caches.delete(key);
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',event=>{

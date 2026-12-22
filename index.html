@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>Professor Dada's Pokémon Academy</title>
-  <meta name="academy-build" content="christmas-54" />
+  <meta name="academy-build" content="christmas-55" />
   <meta name="description" content="An audio-first Pokémon learning adventure for Alex." />
 
   <!-- PWA -->
@@ -34,6 +34,10 @@
     </main>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <!-- Pin the entry point and the shared engine together across Pages updates. -->
+  <script type="importmap">
+    {"imports":{"./js/audio.js":"./js/audio.js?v=55","./js/scenes/trips.js":"./js/scenes/trips.js?v=55","./js/storage.js":"./js/storage.js?v=55"}}
+  </script>
+  <script type="module" src="js/main.js?v=55"></script>
 </body>
 </html>

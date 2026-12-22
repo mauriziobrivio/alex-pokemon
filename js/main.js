@@ -79,7 +79,7 @@ function boot() {
   music.setVolume(typeof s.music === 'number' ? s.music : 0.5);
   music.setMuted(!!s.musicMuted);
 
-  audio.preloadAll([clip.greeting(), ...SFX_URLS]).catch(() => {});
+  // Create the audio context inside Play. iOS may suspend contexts made at page load.
 
   const splash = document.getElementById('splash');
   if(rehearsal){
@@ -92,7 +92,8 @@ function boot() {
     if (entered) return;
     entered = true;
     audio.unlock();
-    music.unlock(); // in-gesture: build the music graph + register the duck hook (iOS unlock)
+    music.unlock();
+    audio.preloadAll([tripTrial ? clip.line('trip-map') : clip.greeting(), ...SFX_URLS]).catch(() => {});
     // The Story journey is the new front door; first-timers choose a starter first.
     const landing = getStarterId() ? 'story' : 'starter';
     go(tripTrial?'trips':landing,rehearsal?{arc:'savemama'}:{});                                  // clears the (empty) queue
@@ -100,6 +101,8 @@ function boot() {
 
   };
   splash.addEventListener('pointerup', enter);
+  splash.addEventListener('touchend', enter, {passive:true});
+  splash.addEventListener('click', enter);
   splash.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); enter(); }
   });

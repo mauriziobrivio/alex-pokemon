@@ -10,6 +10,7 @@ let master = null;
 let voiceGain = null;        // Dada's voice — sits a notch ABOVE SFX so a spoken prompt always reads
 let sfxGain = null;          // the juice — a notch below voice
 let unlocked = false;
+let directVoice = null;
 let useWebAudio = true;
 let volume = 1;
 let muted = false;
@@ -28,7 +29,8 @@ function getCtx() {
   if (!ctx && useWebAudio) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
-      ctx = new AC();
+      try { ctx = new AC(); }
+      catch { useWebAudio=false; return null; }
       master = ctx.createGain();
       master.gain.value = muted ? 0 : volume;
       master.connect(ctx.destination);
@@ -43,15 +45,43 @@ function getCtx() {
   return ctx;
 }
 
+// Request media playback only on a deliberate tap, never when the page loads.
+// Safari's default ambient Web Audio session can run silently on a muted iPad.
+function mediaSession() {
+  try {
+    const session = globalThis.navigator?.audioSession;
+    if (session && session.type !== 'playback') session.type = 'playback';
+  } catch { /* Older WebKit or a restricted web view. */ }
+}
+
 function resumeIfNeeded() {
-  if (!useWebAudio || !ctx) return;
-  if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
-    ctx.resume().catch(() => {});
-  }
+  if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+  try { ctx.resume()?.catch(() => {}); } catch {}
+}
+
+// A suspended resume() can remain pending indefinitely. Let native media
+// take this cue if Web Audio never starts. A late resume cannot double-play it.
+function ready(c) {
+  if (c.state === 'running') return Promise.resolve(true);
+  if (c.state === 'closed') return Promise.resolve(false);
+  return new Promise(resolve => {
+    const finish = () => { clearTimeout(timeout); resolve(c.state === 'running'); };
+    const timeout = setTimeout(finish, 650);
+    try { Promise.resolve(c.resume()).then(finish, finish); } catch { finish(); }
+  });
 }
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resumeIfNeeded(); });
+  const recover = () => {
+    if (unlocked && !document.hidden) resumeIfNeeded();
+  };
+  document.addEventListener('visibilitychange', recover);
+  globalThis.window?.addEventListener?.('pageshow', recover);
+  // iOS may grant playback on touchend/click even if it rejected pointerup.
+  const retry = () => { if (unlocked && ctx?.state !== 'running') unlock(); };
+  for (const event of ['touchend','click','keydown']) {
+    document.addEventListener(event, retry, {capture:true, passive:true});
+  }
 }
 
 function decode(audioCtx, data) {
@@ -93,8 +123,8 @@ export function preloadAll(urls) { return Promise.all(urls.map(preload)); }
 
 // MUST be called synchronously inside a user-gesture handler (the first tap).
 export function unlock() {
-  if (unlocked) return;
   unlocked = true;
+  if (!muted && volume > 0) mediaSession();
   getCtx();
   resumeIfNeeded();
 }
@@ -123,12 +153,34 @@ function wait(ms){return new Promise(resolve=>{
  const done=()=>{clearTimeout(timer);pendingStops.delete(done);resolve()};
  const timer=setTimeout(done,ms);pendingStops.add(done)
 })}
+// Let a parent try the native player directly in a tap. Reuse the same
+// element on subsequent prompts so iOS retains its per-element permission.
+export function tryDirectVoice(url) {
+  if (isMuted()) return Promise.resolve(0);
+  clearVoice();
+  unlock();
+  if (!directVoice) {
+    try { directVoice=new Audio(); } catch { return speak(url,0); }
+  }
+  const player=directVoice;
+  const attempt=generation;
+  const job=sound(url,true,attempt).then(seconds=>{
+    if (!seconds && attempt===generation && directVoice===player) directVoice=null;
+    return seconds;
+  });
+  chain=job;
+  return job;
+}
+
 function sound(url,voice,gen){
  if(!url||muted||!volume)return Promise.resolve(0);
  return new Promise(resolve=>{
    let source,element,duck=false,ended=false,timer,launched=false;
    const finish=(seconds=0)=>{
     if(ended)return;ended=true;clearTimeout(timer);pendingStops.delete(cancel);
+    if(element){
+      element.onended=element.onerror=element.onplaying=null;
+    }
     if(voice&&active===cancel)active=null;
     if(duck)duckHook?.end();
     resolve(seconds);
@@ -145,19 +197,22 @@ function sound(url,voice,gen){
    const fallback=()=>{
      if(stale()){finish();return}
      try{
-       element=new Audio(url);element.volume=Math.min(1,volume*(voice?VOICE_GAIN:SFX_GAIN));
+       if(voice && directVoice) { element=directVoice; element.src=url; }
+       else element=new Audio(url);
+       try { element.volume=Math.min(1,volume*(voice?VOICE_GAIN:SFX_GAIN)); } catch {}
        element.onended=()=>finish(element.duration||1);element.onerror=()=>finish();
        element.onplaying=()=>{if(!launched&&!ended)start(element.duration)};
        element.play()?.catch(()=>finish());
      }catch{finish()}
    };
    (async()=>{
+    if(voice && directVoice)return fallback();
     const c=getCtx();if(!c)return fallback();
-    if(c.state!=='running')await c.resume();
+    if(c.state!=='running' && !await ready(c))return fallback();
     if(stale()){cancel();return}
     const buf=buffers.get(url)||await preload(url);
     if(stale()){cancel();return}
-    if(!buf)return fallback();
+    if(!buf || c.state!=='running')return fallback();
     source=c.createBufferSource();source.buffer=buf;source.connect(voice?voiceGain:sfxGain);
     source.onended=()=>finish(buf.duration);source.start(0);start(buf.duration);
    })().catch(fallback)

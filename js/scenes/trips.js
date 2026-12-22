@@ -121,8 +121,25 @@ export function renderTrips(params={},ctx){
        el('span',{class:'trip-dots','aria-label':n+' out of 10'},Array.from({length:10},(_,i)=>el('i',{class:i<n?'lit':''}))));
      deck.append(door);
    }
-   main.append(deck,el('div',{class:'trip-buttons'},btn('practice-door','Number play',()=>go({mode:'practice'}),chip('star'),'Number play  +  −'),
-    btn('quiet','My friends',()=>ctx.go('friends',{from:'trips',album:true}),icon('pokedex'),'My friends')));
+   const actions=el('div',{class:'trip-buttons'},btn('practice-door','Number play',()=>go({mode:'practice'}),chip('star'),'Number play  +  −'),
+    btn('quiet','My friends',()=>ctx.go('friends',{from:'trips',album:true}),icon('pokedex'),'My friends'));
+   main.append(deck,actions);
+   if(tripTrial){
+     const check=btn('quiet check-voice','Test sound',async()=>{
+       if(check.disabled)return;
+       check.disabled=true;
+       check.textContent='Playing…';
+       const heard=await audio.tryDirectVoice(speakKey('map'));
+       if(!ctx.alive())return;
+       check.disabled=false;
+       check.textContent=heard?'Replay voice':'Retry sound';
+       if(!heard && !root.querySelector?.('.sound-help')){
+         const help=el('a',{class:'sound-help',href:speakKey('map'),target:'_blank',rel:'noopener'},'Play the voice recording directly');
+         main.append(help);
+       }
+     },'Test sound');
+     actions.append(check);
+   }
    if(tripTrial)main.append(el('div',{class:'trip-buttons preview-films'},btn('movie-door','Caracas movie',()=>playMovie('car'),'▶  Caracas movie'),
       btn('quiet snow-preview','Christmas preview',()=>location.assign('./winter.html'),'Christmas preview'),
       btn('quiet books-door','Storybooks',()=>location.assign('./movies.html'),'Storybooks'),
