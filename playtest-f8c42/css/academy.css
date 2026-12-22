@@ -275,3 +275,61 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
  .scene.story .story__cast .char{height:14vh}
  .expeditions .trip-main{gap:1.5vh}
 }
+
+/* Academy opening — this is a real title treatment, not a baked-in logo.
+   Use the original Dada and Alex illustration so their faces stay familiar. */
+.scene.title-screen{
+  isolation:isolate;overflow:hidden;padding:0;cursor:default;
+  background:#13669d url('../../assets/screens/screen-title.png') center 53%/cover no-repeat;
+  justify-content:space-between;
+}
+.title-screen:before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#0d3f7b99 0%,#1b67a418 24%,transparent 42%,transparent 68%,#0b384d33 82%,#071f39ba 100%);
+}
+.title-lockup{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  margin-top:calc(max(14px,2.1dvh) + env(safe-area-inset-top));
+  width:96%;z-index:1;pointer-events:none;
+  animation:title-arrive .65s cubic-bezier(.2,.8,.2,1) both;
+}
+.title-ribbon{
+  color:#fff9de;background:linear-gradient(#1b6895,#133659);
+  border:2px solid #fff4ca;border-radius:100px;
+  padding:.36em 1.1em;margin:0;
+  box-shadow:0 3px 0 #092745,0 6px 12px #112c5355;
+  font-size:clamp(15px,2.65vmin,29px);font-weight:850;letter-spacing:.015em;
+  display:flex;align-items:center;gap:.45em;
+}
+.title-ribbon span{color:#ffd75a;font-size:.86em}
+.title-lockup h1{
+  color:#fff4cd;font-family:var(--round);font-size:min(7.5vw,10dvh,112px);
+  font-weight:1000;line-height:1.04;letter-spacing:-.065em;
+  margin:.04em 0 0;white-space:nowrap;paint-order:stroke fill;
+  -webkit-text-stroke:.105em #102f51;
+  filter:drop-shadow(0 .07em #122e51) drop-shadow(0 .12em .08em #09244570);
+  text-shadow:0 .023em #dcb865;
+}
+.title-lockup h1 span{color:#ffdc54;text-shadow:0 .025em #efa82b}
+.title-sky{position:absolute;inset:0;z-index:0;pointer-events:none}
+.title-sky i{position:absolute;width:18px;height:18px;background:#fff8bb;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);animation:glow 4.5s ease-in-out infinite}
+.title-sky i:nth-child(1){left:12%;top:32%}.title-sky i:nth-child(2){left:86%;top:28%;animation-delay:-.8s}.title-sky i:nth-child(3){left:19%;top:66%;animation-delay:-1.6s}.title-sky i:nth-child(4){left:79%;top:69%;animation-delay:-2.4s}.title-sky i:nth-child(5){left:7%;top:85%;animation-delay:-3.2s}.title-sky i:nth-child(6){left:91%;top:48%;animation-delay:-3.8s}
+.title-actions{position:relative;display:grid;justify-items:center;gap:clamp(12px,2.2dvh,22px);margin-bottom:calc(16px + env(safe-area-inset-bottom));width:100%;z-index:1}
+.title-screen .splash__invite{font:950 clamp(28px,5.1vmin,50px)/1 var(--round);width:min(52vw,370px);min-height:clamp(68px,10dvh,104px);margin:0;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .15s,filter .15s;animation:title-arrive .55s .12s both}
+.title-screen .splash__invite:active{transform:translateY(4px) scale(.97);filter:brightness(1.05)}
+.title-screen .splash__invite:after{font-size:.77em}
+.preview-notice{margin:0;font:650 clamp(12px,1.8vmin,17px)/1.2 var(--round);color:#fff;text-shadow:0 1px 3px #041e32;white-space:nowrap;padding:.45em .9em;background:#092d47b8;border-radius:999px}
+@keyframes title-arrive{from{opacity:0;transform:translateY(-13px) scale(.97)}to{opacity:1;transform:none}}
+.book-film{position:absolute;top:3%;right:2.3%;font-size:clamp(15px,2.5vmin,26px);font-weight:850;color:white;background:#142e51ed;border:2px solid #fff7cd;border-radius:3em;padding:.6em .8em;min-height:50px;box-shadow:0 3px 3px #11234450}
+.story-window:has(.book-map) .book-film{right:calc(2.3% + clamp(64px,9.5vmin,95px))}
+.film-play{color:#ffdc54;font-size:.86em}
+@media(max-aspect-ratio:1/1){
+  .scene.title-screen{background-position:center 55%}
+  .title-lockup{margin-top:calc(max(25px,6dvh) + env(safe-area-inset-top))}
+  .title-lockup h1{font-size:min(10.2vw,8dvh);letter-spacing:-.065em}
+  .title-screen .splash__invite{width:min(67vw,370px)}
+  .title-actions{margin-bottom:calc(4dvh + env(safe-area-inset-bottom))}
+  .book-film{min-height:44px;font-size:clamp(13px,2.3vmin,23px)}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.title-lockup h1{font-size:9.1dvh}.title-screen .splash__invite{min-height:50px;font-size:28px}.title-actions{gap:8px;margin-bottom:8px}.title-ribbon{font-size:14px}.preview-notice{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.title-lockup,.title-screen .splash__invite,.title-sky i{animation:none!important}}

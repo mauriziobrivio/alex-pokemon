@@ -83,9 +83,6 @@ function boot() {
   // Create the audio context inside Play. iOS may suspend contexts made at page load.
 
   const splash = document.getElementById('splash');
-  if(rehearsal){
-    splash.querySelector('.splash__label').textContent=tripTrial?'Practice · Tap to Play':'Lantern Bridge · Practice';
-  }
   let entered = false;
   const enter = () => {
     if (entered) return;
