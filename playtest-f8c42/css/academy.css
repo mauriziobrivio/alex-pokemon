@@ -369,11 +369,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
 .cinematic-frame>.cinematic-dust{position:absolute;inset:0;pointer-events:none;z-index:3}
 .cinematic-dust i{position:absolute;display:block;width:clamp(8px,2vmin,22px);aspect-ratio:1;background:#fff9b8;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);opacity:0}
 .cinematic-playing .cinematic-dust i{animation:glow 4.7s ease-in-out infinite}
-.cinematic-playing>img{animation:cinematic-pan 20s linear both;transform-origin:50% 45%}
+.cinematic-playing>img{animation:cinematic-pan var(--cinema-time,20s) linear both;transform-origin:50% 45%}
 @keyframes cinematic-pan{0%{transform:scale(1)}45%{transform:scale(1.075) translate(-.9%,-.5%)}100%{transform:scale(1.12) translate(.4%,.3%)}}
 .cinematic-clock{position:absolute;z-index:4;bottom:2%;left:5%;right:5%;height:4px;background:#102e5180;border-radius:4px;overflow:hidden;pointer-events:none}
 .cinematic-clock i{display:block;width:100%;height:100%;background:#ffdf72;transform-origin:left;transform:scaleX(0)}
-.cinematic-playing .cinematic-clock i{animation:cinema-clock 20s linear both}
+.cinematic-playing .cinematic-clock i{animation:cinema-clock var(--cinema-time,20s) linear both}
 @keyframes cinema-clock{to{transform:scaleX(1)}}
 .chapter-cinema{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;background:#101f36;color:#fff4d8;align-items:center;justify-content:center;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .chapter-picture{flex:1;min-height:0;width:100%;position:relative;display:grid;place-items:center}
@@ -385,10 +385,10 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
 .chapter-actions button{white-space:nowrap;min-height:54px;font-size:clamp(17px,2.7vmin,27px);padding:.5em .9em}
 .chapter-actions .film-go{background:var(--shine);color:var(--deep);border:3px solid #fff4d0;box-shadow:0 3px #8a570e}
 @media(max-aspect-ratio:1/1){.chapter-bar{flex-direction:column;justify-content:center;gap:1.5vmin;padding:2.5vmin}.chapter-bar h2{text-align:center}.chapter-picture>img{object-fit:contain}}
-@media(prefers-reduced-motion:reduce){.cinematic-playing>img,.cinematic-playing .cinematic-dust i{animation:none!important}.cinematic-playing .cinematic-clock i{animation:cinema-clock 20s linear both!important}}
+@media(prefers-reduced-motion:reduce){.cinematic-playing>img,.cinematic-playing .cinematic-dust i{animation:none!important}.cinematic-playing .cinematic-clock i{animation:cinema-clock var(--cinema-time,20s) linear both!important}}
 .cinematic-complete>img{transform:scale(1.12) translate(.4%,.3%);transform-origin:50% 45%}
 .cinematic-complete .cinematic-clock i{transform:scaleX(1)}
-@media(prefers-reduced-motion:reduce){.cinematic-complete>img{transform:none}.scene .cinematic-playing .cinematic-clock i{animation:cinema-clock 20s linear both!important}}
+@media(prefers-reduced-motion:reduce){.cinematic-complete>img{transform:none}.scene .cinematic-playing .cinematic-clock i{animation:cinema-clock var(--cinema-time,20s) linear both!important}}
 .activity-row:has(>.activity:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));max-width:min(76vw,880px);gap:2vmin;min-height:0;padding:1vmin 0}
 .activity-row:has(>.activity:nth-child(4))>.activity{width:100%;height:100%;min-height:0;aspect-ratio:auto;flex-direction:row}
 .activity-row:has(>.activity:nth-child(4)) .activity-img{width:42%;height:85%;flex:none}

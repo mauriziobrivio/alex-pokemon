@@ -3,7 +3,7 @@
 import {el, charImg, icon, spriteImg} from './ui.js';
 import {pokemonById} from './data.js';
 import {read,write,tripTrial} from './storage.js';
-import {programs,posterFor,showFilm,hasFilm} from './cinema.js';
+import {programs,posterFor,showFilm,hasFilm,showChapter,savedadaEndingPoster} from './cinema.js';
 import {adventures,journey,stages,unlocked} from './arithmetic.js';
 import {earnedCount,totalChapters} from './story.js';
 import {clip} from './voices.js';
@@ -85,6 +85,7 @@ export function library(ctx){
     const go=forward(label,start);
     page.replaceChildren(charImg(posterFor(id),'book-cover',title),progress,
        el('div',{class:'book-copy'},el('h2',{},title),go));
+    if(id==='savedada'&&tripTrial)page.append(key('Watch ending',()=>showChapter(root,ctx,{id,poster:savedadaEndingPoster,title:'Home together',lines:[clip.dadaEnding()]}),'book-film',span('film-play','▶'),'Watch ending'));
     if(hasFilm(id))page.append(key('Watch movie',()=>showFilm(root,ctx,{id,startGame:start}),'book-film',span('film-play','▶'),'Watch movie'));
     if(trip&&read('guest.'+id))page.append(key('See route',()=>ctx.go('trips',{id,view:'map'}),'book-map round-key',mark('map')));
     pages.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));

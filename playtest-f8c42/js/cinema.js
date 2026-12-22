@@ -124,34 +124,41 @@ const shots={
  "assets/screens/scene-saving-mama-ending.webp": "savemama-14"
 };
 export const CHAPTER_SECONDS=20;
+// Reviewed, genuine full-motion clips live in the isolated playtest folder.
+const approvedMotion={
+  'savedada-13':{src:'playtest-f8c42/video/savedada-13.mp4',seconds:15.041667}
+};
+export const savedadaEndingPoster='assets/screens/scene-saving-dada-ending.webp';
 // Cutscenes use a gentle twenty-second camera move and drifting light. Existing
 // approved video shots play first, then the original artwork carries the beat.
 // A still image is never presented as newly generated character animation.
 export function storyMotion(frame,ctx,painting,classes='story-motion',delay=0){
  const key=shots[painting]||painting;
+ const approved=approvedMotion[key];
+ const seconds=approved?.seconds||CHAPTER_SECONDS;
  const art=frame.querySelector('img');
  let timer=0,live=true,v=null;
  const sparks=el('div',{class:'cinematic-dust','aria-hidden':'true'},...Array.from({length:9},(_,i)=>el('i',{style:{left:(8+i*10)+'%',top:(18+(i*29)%65)+'%',animationDelay:(-i*.7)+'s'}})));
  const clock=el('div',{class:'cinematic-clock','aria-hidden':'true'},el('i'));
- frame.classList.add('cinematic-frame');frame.append(sparks,clock);
- if(reviewed.has(key)&&!prefersReducedMotion()){
+ frame.classList.add('cinematic-frame');frame.style.setProperty('--cinema-time',seconds+'s');frame.append(sparks,clock);
+ if((reviewed.has(key)||approved)&&!prefersReducedMotion()){
    v=el('video',{class:classes,'aria-hidden':'true',muted:true,playsInline:true,preload:'auto'});
    v.defaultMuted=true;v.muted=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
    v.addEventListener('playing',()=>{if(live&&ctx.alive())v.classList.add('moving')});
    v.addEventListener('ended',()=>v.classList.remove('moving'));
    v.addEventListener('error',()=>{v.classList.remove('moving');v.pause()});
-   v.src='video/'+key+'.mp4';frame.insertBefore(v,sparks);
+   v.src=approved?.src||'video/'+key+'.mp4';frame.insertBefore(v,sparks);
  }
  function restart(){
    if(!live||!ctx.alive())return;
    clearTimeout(timer);frame.classList.remove('cinematic-playing','cinematic-complete');void frame.offsetWidth;
    frame.classList.add('cinematic-playing');
    if(v&&!prefersReducedMotion()){try{v.currentTime=0;v.play()?.catch(()=>v.classList.remove('moving'))}catch{}}
-   timer=setTimeout(()=>{if(!live)return;frame.classList.remove('cinematic-playing');frame.classList.add('cinematic-complete');v?.pause();v?.classList.remove('moving')},CHAPTER_SECONDS*1000);
+   timer=setTimeout(()=>{if(!live)return;frame.classList.remove('cinematic-playing');frame.classList.add('cinematic-complete');v?.pause();v?.classList.remove('moving')},seconds*1000);
  }
  function stop(){if(!live)return;live=false;clearTimeout(timer);frame.classList.remove('cinematic-playing','cinematic-complete');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}sparks.remove();clock.remove()}
  if(delay)ctx.after(delay,restart);else restart();
- return {restart,stop};
+ return {restart,stop,seconds};
 }
 
 // A chapter is separate from the complete movie. All adventures can use this
@@ -163,7 +170,7 @@ export function showChapter(root,ctx,{id,index,poster,title,lines=[],finish=()=>
  const prior=document.activeElement,hidden=[...root.children].map(n=>[n,!!n.inert]);
  const frame=el('div',{class:'chapter-picture'},el('img',{src:poster,alt:title,draggable:false}));
  const close=()=>{if(!open)return;open=false;run++;motion?.stop();audio.clearVoice();layer.remove();root.classList.remove('in-cinema');hidden.forEach(([n,was])=>n.inert=was);if(!ctx.alive())return;prior?.focus?.({preventScroll:true});finish(true)};
- const play=()=>{if(!open||!ctx.alive())return;const token=++run;audio.clearVoice();motion?.restart();audio.speakSequence(lines);ctx.after(CHAPTER_SECONDS*1000,()=>{if(open&&token===run)close()})};
+ const play=()=>{if(!open||!ctx.alive())return;const token=++run;audio.clearVoice();motion?.restart();audio.speakSequence(lines);ctx.after((motion?.seconds||CHAPTER_SECONDS)*1000,()=>{if(open&&token===run)close()})};
  const skip=el('button',{class:'sunbtn film-go',type:'button',onClick:close},'Skip ›');
  const replay=el('button',{class:'sunbtn film-back',type:'button',onClick:play},'↶ Replay');
  const bar=el('div',{class:'chapter-bar'},el('h2',{},title),el('div',{class:'chapter-actions'},replay,skip));
