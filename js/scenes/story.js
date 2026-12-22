@@ -1,3 +1,7 @@
+import {storyMotion,showFilm,bankToken,hasFilm} from '../cinema.js';
+import {listen} from '../attention.js';
+import {read,write} from '../storage.js';
+import {rewardLabel} from './friends.js';
 // Story Mode — the front-door chooser + two kinds of journey:
 //
 //  • COLLECT-ARCS (rainbow, wishstar) — a board of zones, tap ANY in any order,
@@ -16,7 +20,7 @@ import { el, charImg, icon, spriteImg, prefersReducedMotion } from '../ui.js';
 import * as audio from '../audio.js';
 import { clip } from '../voices.js';
 import { sfx } from '../sfx.js';
-import { ZONES, pokemonById, zoneById, zoneExists } from '../data.js';
+import { CVC_WORDS, ZONES, pokemonById, zoneById, zoneExists } from '../data.js';
 import { recordCatch, getPokedex } from '../game.js';
 import { readyToRead } from './games/readit.js';
 import * as story from '../story.js';
@@ -128,13 +132,13 @@ const ARC_VIEW = {
         art: [{ src: 'assets/characters/dada/dada-encouraging.png', cls: 'cutscene__char--far', alt: 'Professor Dada, far away' },
               { src: 'assets/characters/mama/mama-greeting.png', cls: 'cutscene__char--mama' },
               { src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--alex' }] },
-      glimpse: { title: 'I can see you, Alex!', cta: 'Keep going!', line: () => clip.dadaGlimpse(),
+      glimpse: { bg: 'assets/screens/scene-saving-dada-glimpse.webp', title: 'I can see you, Alex!', cta: 'Keep going!', line: () => clip.dadaGlimpse(),
         art: [{ src: 'assets/characters/dada/dada-encouraging.png', cls: 'cutscene__char--far', alt: 'Professor Dada, waving from afar' },
               { src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--alex' }] },
       reunion: { bg: 'assets/screens/scene-saving-dada-reunion.png', title: 'You found Dad!', cta: 'Hooray!', line: () => clip.dadaReunion(),
         art: [{ src: 'assets/characters/dada/dada-cheering.png', cls: 'cutscene__char--reunion-dada', alt: 'Professor Dada' },
               { src: 'assets/characters/alex/alex-cheering.png', cls: 'cutscene__char--reunion-alex', alt: 'Alex' }] },
-      ending: { title: 'Home together', cta: 'The End', line: () => clip.dadaEnding(),
+      ending: { bg: 'assets/screens/scene-saving-dada-ending.webp', title: 'Home together', cta: 'The End', line: () => clip.dadaEnding(),
         art: [{ src: 'assets/characters/dada/dada-presenting.png', cls: 'cutscene__char--cozy-dada', alt: 'Professor Dada' },
               { src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--cozy-alex', alt: 'Alex' }] },
     },
@@ -149,19 +153,19 @@ const ARC_VIEW = {
     title: 'Save Mama!', mapClass: 'story--journey', progress: pathProgress, marker: wordStone,
     haloColor: 'rgba(255,205,222,0.92)', finaleHalo: 'rgba(255,224,150,0.92)',
     type: 'quest',
-    beatImg: (s) => `assets/screens/scene-savemama-beat-${s}.png`,
+    beatImg: (s) => `assets/screens/scene-savemama-beat-${s}.webp`,
     beatClip: (s) => clip.mamaBeat(s),
     beatArt: () => [{ src: 'assets/characters/alex/alex-cheering.png', cls: 'cutscene__char--alex' }], // Mama's ahead; Alex carries the fallback
     cut: {
-      opening: { bg: 'assets/screens/scene-saving-mama-opening.png', title: 'Off to find Mama!', cta: "Let's follow her home!", line: () => clip.mamaOpening(),
+      opening: { bg: 'assets/screens/scene-saving-mama-opening.webp', title: 'Off to find Mama!', cta: "Let's follow her home!", line: () => clip.mamaOpening(),
         art: [{ src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--alex' }] },
-      glimpse: { title: 'There she is — Mama!', cta: 'Almost there!', line: () => clip.mamaGlimpse(),
+      glimpse: { bg: 'assets/screens/scene-saving-mama-glimpse.webp', title: 'There she is — Mama!', cta: 'Almost there!', line: () => clip.mamaGlimpse(),
         art: [{ src: 'assets/characters/mama/mama-greeting.png', cls: 'cutscene__char--far', alt: 'Mama, waving from afar' },
               { src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--alex' }] },
-      reunion: { bg: 'assets/screens/scene-saving-mama-reunion.png', title: "Mama's arms!", cta: 'Hooray!', line: () => clip.mamaReunion(),
+      reunion: { bg: 'assets/screens/scene-saving-mama-reunion.webp', title: "Mama's arms!", cta: 'Hooray!', line: () => clip.mamaReunion(),
         art: [{ src: 'assets/characters/mama/mama-cheering.png', cls: 'cutscene__char--reunion-dada', alt: 'Mama' },
               { src: 'assets/characters/alex/alex-cheering.png', cls: 'cutscene__char--reunion-alex', alt: 'Alex' }] },
-      ending: { title: 'Home together', cta: 'The End', line: () => clip.mamaEnding(),
+      ending: { bg: 'assets/screens/scene-saving-mama-ending.webp', title: 'Home together', cta: 'The End', line: () => clip.mamaEnding(),
         art: [{ src: 'assets/characters/mama/mama-presenting.png', cls: 'cutscene__char--cozy-dada', alt: 'Mama' },
               { src: 'assets/characters/alex/alex-ready.png', cls: 'cutscene__char--cozy-alex', alt: 'Alex' }] },
     },
@@ -174,12 +178,16 @@ function wordStone(earned) {
 
 export function renderStory(params, ctx) {
   const arcId = params && params.arc;
+  if(arcId&&story.arcExists(arcId))write('lastArc',arcId);
   if (arcId && story.arcExists(arcId)) return story.isQuest(arcId) ? renderQuest(arcId, params, ctx) : renderJourney(arcId, params, ctx);
   return renderChooser(ctx);
 }
 
 // The front door: "Which adventure today?" — the headline quest + two collect-arcs,
-// plus free-play one tap away. Optional drop-in card covers (cover-<arc>.png).
+// The same cover is used by the chooser and the start button.
+function coverFor(id) {
+  return 'assets/screens/cover-' + id + (id === 'savedada' ? '.png' : '.webp');
+}
 function renderChooser(ctx) {
   const root = el('div', { class: 'scene story story--chooser' });
   music.play('home');
@@ -187,7 +195,7 @@ function renderChooser(ctx) {
   const card = (arcId, subtitle, preview, headline) => {
     const v = ARC_VIEW[arcId];
     const done = story.earnedCount(arcId), total = story.totalChapters(arcId);
-    const cover = charImg(`assets/screens/cover-${arcId}.png`, 'adventure-card__cover', ''); // optional drop-in cover (hides if absent)
+    const cover = charImg(coverFor(arcId), 'adventure-card__cover', '');
     const btn = el('button', { class: `adventure-card adventure-card--${arcId}` + (headline ? ' adventure-card--headline' : ''), type: 'button', 'aria-label': v.title,
       onClick: () => { audio.play(sfx.pop()); ctx.go('story', { arc: arcId }); } },
       cover,
@@ -196,24 +204,56 @@ function renderChooser(ctx) {
       el('span', { class: 'adventure-card__sub' }, subtitle),
       el('span', { class: 'adventure-card__count', 'aria-hidden': 'true' }, `${done} / ${total}`));
     // when the cover art loads, it becomes the card's backdrop (the gradient + glyph are the fallback)
-    cover.addEventListener('load', () => btn.classList.add('has-cover'));
+    const reveal = () => btn.classList.add('has-cover');
+    cover.addEventListener('load', reveal);
+    if (cover.complete && cover.naturalWidth) reveal();
     return btn;
   };
 
   const explore = el('button', { class: 'btn btn--ghost story__explore', type: 'button',
     onClick: () => { audio.play(sfx.pop()); ctx.go('home'); } }, icon('catch'), ' Just explore');
 
-  root.append(
-    el('h1', { class: 'story__title' }, 'Which adventure today?'),
-    // the two rescue Story Quests — peers, both headline (brief 029)
-    el('div', { class: 'adventure-choices adventure-choices--quests' },
-      card('savedada', 'Bring Dad — and his voice — home', pathProgress('savedada'), true),
-      card('savemama', "Follow Mama's kindness home", pathProgress('savemama'), true)),
-    el('div', { class: 'adventure-choices' },
-      card('rainbow', 'A sunny rainbow quest', rainbowArc('rainbow')),
-      card('wishstar', 'A starlit wish journey', constellation('wishstar'))),
-    explore);
-  ctx.after(450, () => { if (ctx.alive()) audio.speak(clip.chooseAdventure()); });
+  const last=read('lastArc',null)||['savemama','savedada','rainbow','wishstar'].find(a=>story.earnedCount(a)>0&&!story.finaleSeen(a))||'savemama';
+  const action=(title,cl,fn,...nodes)=>el('button',{class:'sunbtn '+cl,onClick:fn},...nodes,title);
+  const recent=story.getEarned(last).at(-1);
+  const imageForLast=()=>{const m=recent&&story.chapterFor(last,recent);
+    if (!m) return coverFor(last);
+    if (story.isQuest(last)) {
+      if (m.zone === story.chaptersOf(last).at(-1).zone) {
+        return ARC_VIEW[last].cut[story.finaleSeen(last) ? 'ending' : 'reunion'].bg;
+      }
+      const slug = m.zone === 'fork' ? story.chosenBranch(last)?.img : m.img;
+      return ARC_VIEW[last].beatImg(slug || m.zone);
+    }
+    if(zoneExists(m.zone))return zoneById(m.zone).background;
+    return 'assets/screens/screen-worldmap.png'
+  };
+  const resume=action(recent?'Continue':'Start story','resume',()=>ctx.go('story',{arc:last}),charImg(imageForLast(),'smallguide'));
+  const replay=action(icon('replay'),'revisit',()=>{
+    audio.clearVoice();
+    if(!story.isQuest(last)){audio.speak(last==='rainbow'?clip.storyIntro():clip.wishIntro());return}
+    const m=recent&&story.chapterFor(last,recent);
+    if(!m){audio.speak(ARC_VIEW[last].cut.opening.line());return}
+    if(recent===story.chaptersOf(last).at(-1)?.zone){audio.speak(ARC_VIEW[last].cut[story.finaleSeen(last)?'ending':'reunion'].line());return}
+    if(recent==='bridge'){audio.speak(clip.line('bridge-win-14'));return}
+    const slug=recent==='fork'?story.chosenBranch(last)?.img:m.img;
+    if(recent==='fork'&&!slug){audio.speak(clip.whichWay());return}
+    audio.speak(ARC_VIEW[last].beatClip(slug||recent));
+  });
+  replay.setAttribute('aria-label','Hear the story again');
+  const bridge=action('Lantern Bridge','little-bridge',()=>ctx.go('bridge'),el('span',{class:'paperlamp'},el('i')));
+  const journeys=action('New journeys','journey-button',()=>ctx.go('trips'),charImg('assets/screens/trip-snow1.webp','journey-icon',''));
+  listen(journeys,()=>clip.line('trip-map'));
+  const pack=action(rewardLabel(),'pack-button',()=>ctx.go('friends'),icon('star'));
+  root.append(el('div',{class:'start-top'},resume,replay,explore),el('h1',{class:'story__title'},'Where to, Alex?'),
+    el('div',{class:'trial-actions'},journeys,bridge,pack),
+    el('div',{class:'trial-quests'},card('savedada','',pathProgress('savedada'),true),
+    card('savemama','',pathProgress('savemama'),true),
+    card('rainbow','',rainbowArc('rainbow')),card('wishstar','',constellation('wishstar'))));
+  const prompts=[()=>clip.line('bridge-sign-14'),()=>clip.line('pack-open'),clip.dadaCall,clip.mamaOpening,clip.storyIntro,clip.wishIntro];
+  root.querySelectorAll('.adventure-card').forEach((el,i)=>listen(el,prompts[i+2]));
+  listen(bridge,prompts[0]);listen(pack,()=>clip.line(rewardLabel().startsWith('Packs')?'pack-open':'pack-visit'));listen(explore,clip.homeWelcome);
+  ctx.after(350,()=>audio.speak(clip.line('welcome-return')));
   return root;
 }
 
@@ -225,6 +265,11 @@ function playAgainButton(arcId, ctx) {
   return el('button', { class: 'btn btn--big story__replay', type: 'button', 'aria-label': 'Play this adventure again',
     onClick: () => { audio.play(sfx.pop()); story.resetQuestProgress(arcId); delete greeted[arcId]; ctx.go('story', { arc: arcId }); } },
     icon('replay', 'story__replay-icon'), ' Play it again!');
+}
+function finishedActions(arcId,root,ctx){
+  if(!hasFilm(arcId,null,story.getPath(arcId)))return playAgainButton(arcId,ctx);
+  return el('div',{class:'story-replays'},el('button',{class:'btn btn--big arc-movie',type:'button',
+    onClick:()=>showFilm(root,ctx,{id:arcId,branch:story.getPath(arcId)})},'▶  Movie'),playAgainButton(arcId,ctx));
 }
 const arcDone = (arcId) => story.allChaptersDone(arcId) && story.finaleSeen(arcId);
 
@@ -262,7 +307,8 @@ function renderJourney(arcId, params, ctx) {
     onClick: () => { audio.play(sfx.pop()); ctx.go('story'); } }, icon('back'), ' Adventures');
 
   root.append(v.progress(arcId), el('h1', { class: 'story__title' }, v.title), map, cast, back);
-  if (arcDone(arcId)) root.append(playAgainButton(arcId, ctx)); // a finished journey can start over
+  root.append(el('button',{class:'map-packs sunbtn',onClick:()=>ctx.go('friends',{arc:arcId,from:'story'})},icon('star'),rewardLabel()));
+  if (arcDone(arcId)) root.append(finishedActions(arcId, root, ctx)); // a finished journey can start over
 
   function tapZone(z) {
     audio.play(sfx.pop());
@@ -284,7 +330,7 @@ function renderJourney(arcId, params, ctx) {
     else ctx.go('catch', { zoneId: zone, story: true, arc: arcId });
   }
 
-  const earnedZone = params && params.earned;
+  const earnedZone = arcId==='savemama'&&params?.earned==='bridge'?null:params?.earned;
   if (story.allChaptersDone(arcId) && v.finaleReady && !story.finaleSeen(arcId)) {
     ctx.after(earnedZone ? 1100 : 600, () => { if (ctx.alive()) showFinale(arcId, root, ctx); });
   } else if (earnedZone) {
@@ -292,11 +338,28 @@ function renderJourney(arcId, params, ctx) {
   } else {
     const next = story.nextChapterZone(arcId);
     if (!greeted[arcId]) {
-      ctx.after(500, () => (next ? audio.speakSequence([v.clips.intro(), clip.suggest(next)]) : audio.speak(v.clips.more())));
+      ctx.after(400, () => {
+        if(!next){if(!root.classList.contains('in-cinema'))audio.speak(v.clips.more());return}
+        if(story.earnedCount(arcId)||prefersReducedMotion()){
+          audio.speakSequence([v.clips.intro(),clip.suggest(next)]);return;
+        }
+        const intro=el('div',{class:'collection-intro'},charImg(coverFor(arcId),'intro-art'));
+        let playing,open=true;
+        const hidden=[...root.children].map(node=>[node,!!node.inert]);
+        hidden.forEach(([node])=>{node.inert=true});
+        const close=()=>{if(!open||!ctx.alive())return;open=false;playing?.stop();intro.remove();
+          hidden.forEach(([node,was])=>{node.inert=was});
+          audio.clearVoice();audio.speak(clip.suggest(next))};
+        intro.append(el('button',{class:'sunbtn intro-next',type:'button',onClick:close},'Play ›'));
+        root.append(intro);
+        playing=storyMotion(intro,ctx,arcId+'-01');
+        audio.speak(v.clips.intro());
+        ctx.after(5500,close);
+      });
     } else if (next) {
       ctx.after(500, () => audio.speak(clip.suggest(next)));
     } else {
-      ctx.after(500, () => audio.speak(v.clips.more()));
+      ctx.after(500, () => {if(!root.classList.contains('in-cinema'))audio.speak(v.clips.more())});
     }
     greeted[arcId] = true;
   }
@@ -311,6 +374,7 @@ function renderJourney(arcId, params, ctx) {
       haloRing(root, c.x, c.y, { size: 240, color: v.haloColor, dur: 950 });
       driftSparkles(root, c.x, c.y, 9);
       prog.classList.add('is-growing');
+      bankToken(root,arcId,earnedZone,prog,ctx,v.marker);
     }
     if (v.clips.wish) audio.speak(v.clips.wish());
     const next = story.nextChapterZone(arcId);
@@ -340,6 +404,7 @@ function showFinale(arcId, root, ctx) {
     charImg(v.finaleArt, 'finale__bg'),
     stage, reveal);
   root.append(overlay);
+  storyMotion(overlay,ctx,arcId+'-02','story-motion finale-film');
   requestAnimationFrame(() => overlay.classList.add('is-arriving'));
 
   audio.play(sfx.catch());
@@ -378,8 +443,8 @@ function showFinale(arcId, root, ctx) {
 // The route: 10 mission stops rising from home (lower-left) to the world's edge
 // (upper-right). The inked path threads them in order; Dada waits at the far end.
 const QUEST_PATH = [
-  { x: 10, y: 82 }, { x: 19, y: 71 }, { x: 28, y: 79 }, { x: 38, y: 64 }, { x: 47, y: 72 },
-  { x: 56, y: 56 }, { x: 65, y: 64 }, { x: 74, y: 48 }, { x: 83, y: 55 }, { x: 91, y: 37 },
+  {x:9,y:74},{x:19,y:46},{x:29,y:71},{x:38,y:43},{x:47,y:69},
+  {x:56,y:39},{x:65,y:65},{x:74,y:35},{x:83,y:60},{x:92,y:30},
 ];
 const DADA_END = { x: 96, y: 25 };
 
@@ -451,24 +516,30 @@ function renderQuest(arcId, params, ctx) {
     const trav = el('div', { class: 'quest-team', 'aria-label': 'Your team' });
     team.forEach((id) => { const p = pokemonById(id); if (p) { const s = spriteImg(p); s.classList.add('quest-team__one'); trav.append(s); } });
     map.append(trav);
+    if(Object.keys(getPokedex()).length>=3)root.append(el('button',{class:'sunbtn squad',onClick:()=>pickTeam(true)},icon('pokedex'),'Team'));
   }
 
   const cast = el('div', { class: 'story__cast' },
-    charImg('assets/characters/mama/mama-presenting.png', 'char char--mama', 'Mama'));
+    arcId === 'savemama'
+      ? charImg('assets/characters/kaitlin/kaitlin-presenting.webp', 'char char--kaitlin', 'Aunt Kaitlin')
+      : charImg('assets/characters/mama/mama-presenting.png', 'char char--mama', 'Mama'));
 
   const back = el('button', { class: 'btn btn--ghost story__explore', type: 'button',
     onClick: () => { audio.play(sfx.pop()); ctx.go('story'); } }, icon('back'), ' Adventures');
 
   root.append(el('h1', { class: 'story__title' }, v.title), map, cast, back);
-  if (arcDone(arcId)) root.append(playAgainButton(arcId, ctx)); // a finished quest can start over
+  root.append(el('button',{class:'map-packs sunbtn',onClick:()=>ctx.go('friends',{arc:arcId,from:'story'})},icon('star'),rewardLabel()));
+  if (arcDone(arcId)) root.append(finishedActions(arcId, root, ctx)); // a finished quest can start over
 
   // --- tapping a stop ---
   function tapStop(m, i, state) {
+    if(root.querySelector('.cutscene')||root.querySelector('.fork-pick')||root.querySelector('.team-pick')||root.starting)return;
     audio.play(sfx.pop());
+    if(arcId==='savemama'&&m.zone==='bridge'&&state==='done'){ctx.go('bridge',{returnArc:arcId});return}
     if (state === 'current') {
       if (m.kind === 'fork') { ctx.after(220, () => { if (ctx.alive()) chooseFork(m); }); return; } // the choose-your-path moment
-      if (zoneExists(m.zone)) audio.speak(clip.zone(m.zone)); // real zones announce themselves; fork/bridge/reunion let the activity speak (no zone clip)
-      ctx.after(360, () => { if (ctx.alive()) startMission(m); });
+      if(zoneExists(m.zone)){root.starting=true;audio.playExclusive(clip.zone(m.zone)).then(()=>{root.starting=false;if(ctx.alive()&&!root.querySelector('.cutscene')&&!root.querySelector('.team-pick'))startMission(m)})}
+      else startMission(m);
     } else if (state === 'done') {
       const w = m.kind === 'fork' ? (story.chosenBranch(arcId) || {}).word : m.word;
       if (w) audio.speak(clip.word(w)); // a gentle review — Dada says the word found here (no re-earn)
@@ -482,6 +553,7 @@ function renderQuest(arcId, params, ctx) {
   // + foe type (type-strategy). Read-it falls back to build-word if he isn't ready
   // yet (never a dead-end). `teens` forces the count's hero range (11–20 + ten-frame).
   function startMission(m) {
+    if(arcId==='savemama'&&m.zone==='bridge'){ctx.go('bridge',{story:true});return}
     const common = { story: true, zone: m.zone, arc: arcId };
     if (m.kind === 'build-word') ctx.go('train', { ...common, kind: 'build-word' });
     else if (m.kind === 'count') ctx.go('train', { ...common, kind: 'count', teens: !!m.teens });
@@ -494,8 +566,9 @@ function renderQuest(arcId, params, ctx) {
   // path cards (audio-first: Dada says "which way?"). There is NO wrong choice: both
   // are the same tier, both lead onward to Mama. The pick is remembered; the chosen
   // branch plays this time, the other waits "another day" (and replaying lets him take
-  // it — pairs with brief 028 "Play again"). Tapping the backdrop = no-dead-end pick.
+  // it on a later playthrough). Only tapping a route sets the choice.
   function chooseFork(m) {
+    if(root.querySelector('.fork-pick'))return;
     const entries = Object.entries(m.branches || {});
     const overlay = el('div', { class: 'panel-overlay fork-pick' });
     const cards = el('div', { class: 'fork-pick__cards' });
@@ -515,9 +588,9 @@ function renderQuest(arcId, params, ctx) {
       cards.append(card);
     });
     overlay.append(el('div', { class: 'panel fork-pick__panel' },
-      el('h2', { class: 'panel__title' }, 'Which way, Alex?'), cards));
-    // No-dead-end: tapping the dark backdrop picks the first path (both lead home).
-    overlay.addEventListener('click', (e) => { if (e.target !== overlay) return; const [k, b] = entries[0]; pick(k, b); });
+      el('h2', { class: 'panel__title' }, 'Which way, Alex?'),
+      charImg(v.beatImg('fork'), 'fork-illustration', 'Mountain trail on the left, river on the right'), cards));
+    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.remove()}},icon('back'),'Back'));
     root.append(overlay);
     audio.speak(clip.whichWay());
   }
@@ -534,7 +607,7 @@ function renderQuest(arcId, params, ctx) {
   }
 
   // --- entry / resume logic ---
-  const earnedZone = params && params.earned;
+  const earnedZone = arcId==='savemama'&&params?.earned==='bridge'?null:params?.earned;
   if (story.allChaptersDone(arcId) && !story.finaleSeen(arcId)) {
     ctx.after(earnedZone ? 900 : 600, () => { if (ctx.alive()) showReunion(arcId, root, ctx); }); // climax → ending
   } else if (!story.openingSeen(arcId) && !earnedZone) {
@@ -562,7 +635,8 @@ function renderQuest(arcId, params, ctx) {
   }
 
   // Tap three caught Pokémon to bring along (errorless: tap to toggle, up to 3).
-  function pickTeam() {
+  function pickTeam(editing=false) {
+    if(root.querySelector('.team-pick')||root.starting)return;
     const caught = Object.keys(getPokedex()).map(Number).map(pokemonById).filter(Boolean);
     const chosen = [];
     const overlay = el('div', { class: 'panel-overlay team-pick' });
@@ -585,16 +659,8 @@ function renderQuest(arcId, params, ctx) {
     const count = el('span', { class: 'team-pick__count' }, '0 / 3');
     overlay.append(el('div', { class: 'panel team-pick__panel' },
       el('h2', { class: 'panel__title' }, 'Pick three friends!'), count, grid, go));
-    // Always a way out (no-dead-end): tap the dark backdrop = "you choose for me" —
-    // bring whatever's picked (or his first few caught), then onward. Also commits a
-    // team so this never re-prompts in a loop.
-    overlay.addEventListener('click', (e) => {
-      if (e.target !== overlay) return;
-      audio.play(sfx.pop());
-      story.setTeam(arcId, chosen.length ? chosen : Object.keys(getPokedex()).map(Number).slice(0, 3));
-      overlay.remove();
-      ctx.go('story', { arc: arcId });
-    });
+    // Only the explicit choice buttons can set a team.
+    overlay.firstChild.append(el('button',{class:'sunbtn quiet',onClick:()=>{audio.clearVoice();overlay.remove();if(!editing)ctx.go('story')}},icon('back'),'Back'));
     root.append(overlay);
     audio.speak(clip.pickTeam());
   }
@@ -610,20 +676,20 @@ function renderQuest(arcId, params, ctx) {
   function showBeat(zone) {
     const chap = story.chapterFor(arcId, zone);
     const branch = chap && chap.kind === 'fork' ? story.chosenBranch(arcId) : null;
-    const word = branch ? branch.word : story.wordFor(arcId, zone);
+    const activityWord = CVC_WORDS.includes(params?.activityWord) ? params.activityWord : null;
+    const word = activityWord || (branch ? branch.word : story.wordFor(arcId, zone));
     const slug = (branch ? branch.img : (chap && chap.img)) || zone; // per-chapter image/audio slug, falling back to zone
     const title = branch ? branch.beat : story.beatOf(arcId, zone);
     confetti(root); audio.play(sfx.catch());
     const prog = root.querySelector('.story__route');
     if (prog) { const c = centerOf(prog, root); haloRing(root, c.x, c.y, { size: 220, color: v.haloColor, dur: 900 }); driftSparkles(root, c.x, c.y, 8); }
     const lines = [() => clip.word(word), () => v.beatClip(slug)]; // the recovered word, then Dada narrates the moment
-    // At the midpoint this beat (e.g. Aurie at the grove) gets its OWN screen — its
-    // bespoke image + its own caption + narration — and the glimpse ("I can see you,
-    // Alex!") plays on its Next, on the warm gradient with the parent's PNG. So Aurie
-    // gets his moment, Dad gets his, image+caption always match, and neither is black.
+    // The midpoint gets its own illustration after the mission.
     const atMidpoint = story.midpointDue(arcId);
     cutscene(root, ctx, {
       cls: 'cutscene--beat',
+      inscription: arcId === 'savemama' && ['beach','river','snowfield'].includes(slug)
+        ? { word, slug } : null,
       bg: v.beatImg(slug), // optional drop-in (per-chapter slug); CSS gradient fallback
       art: v.beatArt(zone), // FALLBACK cast — suppressed when the bespoke image loads
       title,
@@ -643,27 +709,47 @@ function renderQuest(arcId, params, ctx) {
 // A warm full-screen cutscene: optional drop-in backdrop + character art + narrated
 // lines (audio-first) + an always-present continue button (tap-only, never a dead-
 // end). Never scary.
-function cutscene(root, ctx, { cls, bg, art, title, lines, cta, onDone }) {
+function cutscene(root, ctx, { cls, bg, art, title, lines, cta, onDone, inscription }) {
+  const role = {
+    'assets/screens/scene-saving-mama-opening.webp': 'kaitlin-trail',
+    'assets/screens/scene-saving-mama-glimpse.webp': 'mama-wave',
+    'assets/screens/scene-saving-mama-reunion.webp': 'mama-hug'
+  }[bg];
+  if (role) lines = [...(lines || []), () => clip.line('trip-' + role)];
+  let film;
   const overlay = el('div', { class: `cutscene ${cls || ''}`.trim() });
   // When a bespoke full-bleed backdrop is present it IS the whole scene (it already
   // contains the cast) — so on load, suppress the character-PNG overlays (those are
   // the FALLBACK for when there's no art). On error the bg hides itself + the cast shows.
   if (bg) {
     const bgImg = charImg(bg, 'cutscene__bg', '');
-    const markBg = () => overlay.classList.add('cutscene--has-bg');
+    const markBg = () => {
+      overlay.classList.add('cutscene--has-bg');
+      overlay.style.setProperty('--illustration', 'url("' + bg + '")');
+    };
     // A precached/cached image is often already `complete` before this listener
     // attaches, so `load` never fires — check `complete` first (else the fallback
     // character PNGs aren't suppressed → duplicate cast, and the caption scrim is
     // missing). `naturalWidth` excludes a broken/404 image (charImg hides that).
     if (bgImg.complete && bgImg.naturalWidth) markBg(); else bgImg.addEventListener('load', markBg);
-    overlay.append(bgImg);
+    // This frame always has the artwork's aspect ratio, so the letters stay on
+    // the beach or water even when the tablet rotates. Use the actual spoken word.
+    const frame = el('div', { class: 'story-painting' }, bgImg);
+    if (inscription) {
+      frame.append(el('span', { class: 'story-word story-word--' + inscription.slug }, inscription.word));
+    }
+    overlay.append(frame);
+    film=storyMotion(frame,ctx,bg,'story-motion',lines.length>1&&!role?840:250);
+    // The movie is a full picture too, even if the separate poster could not load.
+    frame.querySelector('video')?.addEventListener('loadeddata',markBg);
   }
   const stage = el('div', { class: 'cutscene__stage' },
     ...(art || []).map((a) => charImg(a.src, `cutscene__char ${a.cls || ''}`.trim(), a.alt || '')));
   const caption = el('div', { class: 'cutscene__caption' });
   if (title) caption.append(el('div', { class: 'cutscene__title' }, title));
+  caption.append(el('button',{class:'replay-cut sunbtn','aria-label':'Replay',onClick:()=>{film?.restart();audio.clearVoice();audio.speakSequence(lines.map(fn=>fn()))}},icon('replay')));
   caption.append(el('button', { class: 'btn btn--big cutscene__cta', type: 'button',
-    onClick: () => { audio.play(sfx.pop()); overlay.remove(); if (onDone) onDone(); } }, cta || 'Next'));
+    onClick: () => { film?.stop();audio.clearVoice();audio.play(sfx.pop()); overlay.remove(); if (onDone) onDone(); } }, cta || 'Next'));
   overlay.append(stage, caption);
   root.append(overlay);
   requestAnimationFrame(() => overlay.classList.add('is-in'));
@@ -680,10 +766,7 @@ function showOpening(arcId, root, ctx, onDone) {
   cutscene(root, ctx, { cls: 'cutscene--opening', bg: c.bg, art: c.art, title: c.title, lines: [c.line], cta: c.cta, onDone });
 }
 
-// The middle turn (~halfway): Alex GLIMPSES the parent far across the world, waving —
-// closer now. Anticipation renews. Plays AFTER the midpoint beat (brief 031), on the
-// warm gradient with the parent's PNG — no beat image (image+caption always match);
-// `cut.glimpse` carries no `bg`, so the CSS gradient fallback shows (never black).
+// Show the wave on its own page, with the original character art as a fallback.
 function showGlimpse(arcId, root, ctx, onDone) {
   story.markMidpointSeen(arcId);
   const c = ARC_VIEW[arcId].cut.glimpse;
@@ -695,7 +778,6 @@ function showGlimpse(arcId, root, ctx, onDone) {
 function showReunion(arcId, root, ctx) {
   const v = ARC_VIEW[arcId];
   const c = v.cut.reunion;
-  story.markFinaleSeen(arcId);
   audio.play(sfx.catch());
   const lastZone = (story.chaptersOf(arcId).slice(-1)[0] || {}).zone;
   const lastWord = lastZone ? story.wordFor(arcId, lastZone) : null;
@@ -719,5 +801,5 @@ function showReunion(arcId, root, ctx) {
 // "the best hug of all"). Back to the now-complete journey → "Play it again!" awaits.
 function showEnding(arcId, root, ctx) {
   const c = ARC_VIEW[arcId].cut.ending;
-  cutscene(root, ctx, { cls: 'cutscene--ending', art: c.art, title: c.title, lines: [c.line], cta: c.cta, onDone: () => ctx.go('story', { arc: arcId }) });
+  cutscene(root, ctx, { cls: 'cutscene--ending', bg: c.bg, art: c.art, title: c.title, lines: [c.line], cta: c.cta, onDone: () => {story.markFinaleSeen(arcId);ctx.go('story',{arc:arcId})} });
 }

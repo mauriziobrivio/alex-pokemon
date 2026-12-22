@@ -15,12 +15,8 @@ export function renderWhatNext(_params, ctx) {
 
   function round() {
     const myToken = ++token;
-    let n = mastery.pickTarget(last);
-    let guard = 0;
-    while (n >= 20 && guard++ < 8) n = mastery.pickTarget(last); // need N+1 ≤ 20
-    if (n >= 20) n = 14;
-    last = n;
-    const answer = n + 1;
+    const answer=mastery.pickTarget(last,2);
+    const n=answer-1;last=answer;
     let firstTry = true;
     let busy = false;
     clear(panel);
@@ -37,12 +33,10 @@ export function renderWhatNext(_params, ctx) {
     while (set.size < 3) set.add(1 + Math.floor(Math.random() * 20));
     shuffle([...set].slice(0, 3)).forEach((v) => choicesRow.append(choiceBtn(v, 'number', (btn) => {
       if (busy) return;
-      if (v === answer) { busy = true; win(root, ctx, { record: () => mastery.record(answer, firstTry), next: round, say: () => audio.speak(clip.number(answer)) }); }
+      if (v === answer) { busy = true; win(root, ctx, { record: () => mastery.record(answer,firstTry,3,'ordering',String(n)), next: round, say: () => audio.speak(clip.number(answer)) }); }
       else { firstTry = false; wrongTap(btn, ctx, speak); }
     })));
-    gateAnswers(choicesRow, ctx); // answers arrive a beat after the question
-
-    ctx.after(450, () => { if (myToken === token) speak(); });
+    gateAnswers(choicesRow,ctx,speak);
     const idle = () => ctx.after(7000, () => { if (myToken === token && !busy) { speak(); idle(); } });
     idle();
   }

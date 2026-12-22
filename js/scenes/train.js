@@ -1,3 +1,5 @@
+import {observe} from '../learning.js';
+import {soundKey} from '../data.js';
 // The Train ground — consolidate: production & repetition, no timers, no pressure.
 // Pick a buddy, then build-a-word (blending made physical, tap-to-place) or
 // count-&-feed berries. Every action fills the buddy's bond meter; a full meter
@@ -18,7 +20,7 @@ import { getPokedex, getBond, addBond, bondCost, recordWord, getStarterId } from
 import { earn } from '../story.js';
 import { canEvolve, triggerEvolution } from '../evolve.js';
 import { sparkleBurst, centerOf } from '../fx.js';
-import { replayButton } from '../attention.js';
+import { gateAnswers,replayButton } from '../attention.js';
 import * as music from '../music.js';
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -36,7 +38,7 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
   let buddyId = null;
   let token = 0;          // any in-scene navigation bumps this
   let idleTimer = null;
-  const bump = () => { token += 1; clearTimeout(idleTimer); return token; };
+  const bump = () => { audio.clearVoice();token += 1; clearTimeout(idleTimer); return token; };
 
   function bondMeter() {
     if (!nextStageId(buddyId)) {
@@ -71,7 +73,7 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
   }
 
   function showActivityPicker() {
-    bump();
+    bump();panel.classList.remove('feeding','berry-test');
     currentSpeak = null; // the activity picker has no spoken prompt
     const p = pokemonById(buddyId);
     if (!p) { showBuddyPicker(); return; }     // never render a null buddy
@@ -82,15 +84,16 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
       el('div', { class: 'train__activities' },
         el('button', { class: 'btn btn--big btn--catch', type: 'button', onClick: () => { audio.play(sfx.pop()); startBuildWord(); } }, icon('build-word'), ' Build a word'),
         el('button', { class: 'btn btn--big btn--dex', type: 'button', onClick: () => { audio.play(sfx.pop()); startFeed(); } }, icon('feed'), ' Feed berries'),
+        el('button',{class:'btn btn--big',onClick:()=>startFeed(true)},icon('feed'),' Pick a set'),
       ),
       el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => showBuddyPicker() }, 'Pick another buddy'),
     );
   }
 
-  function afterTrainSuccess() {
+  function afterTrainSuccess(activityWord) {
     // Story chapter: the activity IS the goal — earn this zone's token and return
     // to the journey (no bond/evolve detour mid-story).
-    if (story) { earn(storyArc, zone); ctx.go('story', { earned: zone, arc: storyArc }); return; }
+    if (story) { earn(storyArc, zone); ctx.go('story', { earned: zone, arc: storyArc, activityWord }); return; }
     if (nextStageId(buddyId)) {
       addBond(buddyId, 1);
       if (canEvolve(buddyId)) {
@@ -103,11 +106,11 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
 
   // ---------- Build-a-word ----------
   function startBuildWord() {
-    const myToken = bump();
+    panel.classList.remove('feeding','berry-test');const myToken = bump();
     clear(panel);
     const unlocked = mastery.unlockedLetterSet();
     const buildable = CVC_WORDS.filter((w) => wordBuildable(w, unlocked));
-    const word = buildable[Math.floor(Math.random() * buildable.length)] || 'sat';
+    const word = (story&&storyArc==='savemama'&&zone==='beach'&&buildable.includes('hug')?'hug':null)||buildable[Math.floor(Math.random() * buildable.length)] || 'sat';
     const letters = graphemes(word); // a digraph (sh/ch/th/ng) is ONE slot — one sound, two letters
 
     panel.append(el('h2', { class: 'train__title' }, 'Build a word!'));
@@ -123,19 +126,19 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
     const tileRow = el('div', { class: 'tile-row' });
     let nextIndex = 0;
     let locked = false;
-    currentSpeak = () => { if (!locked && nextIndex < slots.length) audio.speak(clip.phoneme(slots[nextIndex].dataset.want)); }; // "hear it again" = the current sound
+    currentSpeak = () => { if (!locked && nextIndex < slots.length) audio.speak(clip.phoneme(soundKey(word,slots[nextIndex].dataset.want))); }; // "hear it again" = the current sound
 
     function scheduleIdle() {
       clearTimeout(idleTimer);
       if (nextIndex >= slots.length) return;
       const want = slots[nextIndex].dataset.want;
-      idleTimer = ctx.after(7000, () => { if (myToken === token && !locked) { audio.speak(clip.phoneme(want)); scheduleIdle(); } });
+      idleTimer = ctx.after(7000, () => { if (myToken === token && !locked) { audio.speak(clip.phoneme(soundKey(word,want))); scheduleIdle(); } });
     }
     function activateSlot() {
       slots.forEach((s, i) => s.classList.toggle('is-active', i === nextIndex));
       if (nextIndex < slots.length) {
         const want = slots[nextIndex].dataset.want;
-        ctx.after(300, () => { if (myToken === token) audio.speak(clip.phoneme(want)); });
+        gateAnswers(tileRow,ctx,()=>audio.speak(clip.phoneme(soundKey(word,want)),0),()=>{slots[nextIndex].textContent=want});
         scheduleIdle();
       }
     }
@@ -150,11 +153,12 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
       if (locked) return;
       clearTimeout(idleTimer);
       const want = slots[nextIndex].dataset.want;
+      observe('guided',want,ch===want,true,word);
       if (ch === want) {
         audio.play(sfx.pop());
         slots[nextIndex].textContent = ch;
         slots[nextIndex].classList.add('is-filled');
-        audio.speak(clip.phoneme(ch));
+        audio.speak(clip.phoneme(soundKey(word,ch)));
         tiles[idx] = null; renderTiles();
         nextIndex += 1;
         if (nextIndex === slots.length) { locked = true; blendAndFinish(word, slots, myToken); }
@@ -163,29 +167,29 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
         audio.play(sfx.soft());
         tile.classList.add('is-wrong');
         tile.addEventListener('animationend', () => tile.classList.remove('is-wrong'), { once: true });
-        ctx.after(450, () => { if (!locked && myToken === token) audio.speak(clip.phoneme(want)); });
+        ctx.after(450, () => { if (!locked && myToken === token && slots[nextIndex]?.dataset.want===want) audio.speak(clip.phoneme(soundKey(word,want))); });
         scheduleIdle();
       }
     }
 
     renderTiles();
     panel.append(slotRow, tileRow, el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => (story ? ctx.go('story', { arc: storyArc }) : showActivityPicker()) }, 'Done'));
-    ctx.after(400, () => { if (myToken === token) { audio.speak(clip.letsBuild()); ctx.after(900, activateSlot); } });
+    tileRow.inert=true;audio.speak(clip.letsBuild()).then(()=>{if(ctx.alive()&&myToken===token)activateSlot()});
   }
 
   async function blendAndFinish(word, slots, myToken) {
     clearTimeout(idleTimer);
-    recordWord(word); // add to his "My Words" wall (the moment the word is complete)
+    observe('blend',word,true,true,'train');recordWord(word); // add to his "My Words" wall (the moment the word is complete)
     slots.forEach((s) => s.classList.remove('is-active'));
     // segment (each sound, fully) then blend (the whole word) — duration-aware so phonemes don't smear
-    await audio.playSequence(graphemes(word).map((g) => clip.phoneme(g)), 0.14);
+    await audio.playSequence(graphemes(word).map((g) => clip.phoneme(soundKey(word,g))), 0.14);
     if (!ctx.alive() || myToken !== token) return;
     await audio.speak(clip.word(word));
     if (!ctx.alive() || myToken !== token) return;
     const c = centerOf(panel, root);
     sparkleBurst(root, c.x, c.y, 18);
-    ctx.after(700, () => { if (myToken === token) audio.playSequence([clip.youTaught(), clip.name(buddyId), clip.word(word)]); });
-    ctx.after(2600, () => { if (ctx.alive() && myToken === token) afterTrainSuccess(); });
+    await audio.speakSequence([clip.youTaught(),clip.name(buddyId),clip.word(word)]);
+    ctx.after(220, () => { if (ctx.alive() && myToken === token) afterTrainSuccess(word); });
   }
 
   // ---------- Count-&-feed (true counting: count the target out yourself) ----------
@@ -194,13 +198,13 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
   // auto-celebrates; tapping past is gently prevented — never "wrong". (One-to-one
   // correspondence + cardinality: knowing the last count means "how many" and when
   // to stop — the real, harder numeracy skill beyond bare recognition.)
-  function startFeed() {
-    const myToken = bump();
+  function startFeed(independent=false) {
+    panel.classList.remove('feeding','berry-test');const myToken = bump();
     clear(panel);
     // `teens` (the Save-Mama Lantern-Bridge HERO beat) forces an 11–20 target so the
     // ten-frame scaffold always shows — the numeracy peak. Otherwise the usual mix.
     const target = teens ? 11 + Math.floor(Math.random() * 10) : pickCountTarget();
-    const pile = target + 3 + Math.floor(Math.random() * 3); // always MORE than needed (target+3..+5)
+    const pile = independent?20:target + 3 + Math.floor(Math.random() * 3); // always MORE than needed (target+3..+5)
     let count = 0;
     let locked = false;
     let enoughSaid = false;
@@ -208,11 +212,39 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
 
     panel.append(el('h2', { class: 'train__title' }, 'Count the berries!'));
     panel.append(el('div', { class: 'feed-target' }, String(target)));
-    if (isTeen(target)) panel.append(tenFrame(target));
+    if (isTeen(target)&&!independent) panel.append(tenFrame(target));
+    panel.classList.add('feeding');
     panel.append(el('div', { class: 'train__buddy train__buddy--small' }, spriteImg(pokemonById(buddyId))));
 
     const counter = el('div', { class: 'feed-counter' }, '0');
     const field = el('div', { class: 'berry-field' });
+    if(independent){
+      panel.classList.add('berry-test');
+      const selected=new Set(),history=[],buttons=[];
+      let checked=false,help=false;
+      const update=i=>{
+        const on=!selected.has(i);
+        if(on)selected.add(i);else selected.delete(i);
+        buttons[i].classList.toggle('picked',on);buttons[i].setAttribute('aria-pressed',String(on));
+        audio.play(sfx.pop());if(help)counter.textContent=String(selected.size);
+      };
+      for(let i=0;i<20;i++){
+        const berry=el('button',{class:'berry',type:'button','aria-label':'Berry '+(i+1),'aria-pressed':'false',onClick:()=>{if(!locked){history.push(i);update(i)}}});
+        buttons.push(berry);field.append(berry);
+      }
+      counter.textContent='Pick a set';
+      const undo=el('button',{class:'sunbtn quiet',onClick:()=>{if(!locked&&history.length)update(history.pop())}},'Undo');
+      const check=el('button',{class:'sunbtn',onClick:()=>{
+        if(locked||field.inert)return;
+        const n=selected.size;
+        if(!checked)observe('quantity',target,n===target,false,'berries-'+[...selected].join('-'));
+        checked=true;help=true;
+        if(n===target){locked=true;counter.textContent='You made '+target+'!';audio.playExclusive(clip.number(target));ctx.after(1200,()=>{if(myToken===token)afterTrainSuccess()})}
+        else{counter.textContent=String(n);audio.clearVoice();audio.speakSequence([...(n?[clip.number(n)]:[]),clip.reprompt(target)])}
+      }},'Check');
+      panel.append(counter,field,el('div',{class:'buddyfoot'},undo,check,el('button',{class:'sunbtn quiet',onClick:showActivityPicker},'Done')));
+      gateAnswers(field,ctx,currentSpeak);return
+    }
     for (let i = 0; i < pile; i++) {
       const b = el('button', { class: 'berry', type: 'button', 'aria-label': 'berry' });
       b.style.setProperty('--tilt', `${Math.floor(Math.random() * 31) - 15}deg`); // a pile, not a grid
@@ -245,28 +277,57 @@ export function renderTrain({ story, zone, kind, arc, teens }, ctx) {
       counter.textContent = String(count);
 
       if (count === target) {
-        locked = true; // freeze the field the moment we reach the target — the extra berries go inert
+        observe('countAlong',target,true,true,'berries');locked = true; // freeze the field the moment we reach the target — the extra berries go inert
         const c = centerOf(field, root);
         sparkleBurst(root, c.x, c.y, 16);
         ctx.after(700, () => { if (myToken === token) audio.speak(clip.praise(rnd(PRAISE_COUNT))); });
-        ctx.after(1600, () => { if (ctx.alive() && myToken === token) afterTrainSuccess(); });
+        ctx.after(900,async()=>{await audio.idle();if(ctx.alive()&&myToken===token)afterTrainSuccess()});
       } else {
         scheduleIdle();
       }
     }
 
     panel.append(counter, field, el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => (story ? ctx.go('story', { arc: storyArc }) : showActivityPicker()) }, 'Done'));
-    ctx.after(400, () => { if (myToken === token) audio.playSequence([clip.feedBerries(), clip.number(target)]); });
+    gateAnswers(field,ctx,currentSpeak);
     scheduleIdle();
   }
 
+  function forestCount(){
+    const myToken=bump();
+    panel.classList.add('pile-game');
+    const active=new Set(),field=el('div',{class:'pile-scene'});
+    const caption=el('div',{class:'pile-caption','aria-live':'polite'},'Count the piles');
+    const bg=el('img',{src:'assets/screens/scene-savemama-beat-forest.webp',alt:'Three plates of berries beside a tiny forest friend'});
+    bg.addEventListener('error',()=>field.classList.add('failed'));
+    field.append(bg);
+    // The three plate centres come from the full-width painting.
+    for(const [i,x] of [45,58.5,72.3].entries()){
+      const button=el('button',{class:'pile-target',type:'button',style:{left:x+'%'},'aria-label':'Count this pile',onClick:()=>{
+        if(field.inert||active.has(i)||myToken!==token)return;
+        active.add(i);button.classList.add('counted');button.disabled=true;
+        const n=active.size;button.textContent=String(n);caption.textContent=String(n);
+        audio.playExclusive(clip.number(n));
+        if(n===3){
+          observe('countAlong',3,true,true,'piles');
+          currentSpeak=()=>audio.speak(clip.number(3));
+          ctx.after(850,async()=>{await audio.idle();if(ctx.alive()&&myToken===token)afterTrainSuccess()});
+        }
+      }},el('span',{class:'pile-fallback'},'● ● ●'));
+      field.append(button);
+    }
+    currentSpeak=()=>audio.speak(clip.line('trip-piles'));
+    panel.append(field,caption);
+    // Keep the picture visible while the invitation plays.
+    field.inert=true;
+    currentSpeak().finally(()=>{if(ctx.alive()&&myToken===token)field.inert=false});
+  }
   function pickCountTarget() {
     return Math.random() < 0.55 ? 11 + Math.floor(Math.random() * 10) : 3 + Math.floor(Math.random() * 8);
   }
 
   // Story chapter: skip the pickers — Alex's starter is the buddy and the chapter's
   // activity starts straight away. Free-play opens the buddy picker as always.
-  if (story) { buddyId = getStarterId(); if (kind === 'count') startFeed(); else startBuildWord(); }
+  if (story) { buddyId = getStarterId(); if (kind === 'count' && storyArc === 'savemama' && zone === 'forest') forestCount(); else if (kind === 'count') startFeed(); else startBuildWord(); }
   else showBuddyPicker();
   return root;
 }

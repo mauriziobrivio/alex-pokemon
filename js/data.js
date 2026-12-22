@@ -165,3 +165,8 @@ export const MISSES_TO_ESCAPE = 2;
 // warm soft-stop. This is pacing & a happy stopping place — NEVER scarcity:
 // no energy, no refill wait, no lockout; Alex can start another outing at once.
 export const OUTING_LENGTH = 10;
+
+export function soundKey(word,g){
+  return g==='th'&&['this','then'].includes(word)?'th-voiced':g;
+}
+export function sequence(word){return graphemes(word).map(g=>soundKey(word,g))}

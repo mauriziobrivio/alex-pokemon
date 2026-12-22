@@ -38,7 +38,7 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
   const backToStory = !!story || from === 'story';
   const root = el('div', { class: 'scene catch', style: { backgroundImage: `url('${zone.background}')` } });
   const back = el('button', { class: 'btn btn--back', type: 'button', 'aria-label': backToStory ? 'Back to the adventure' : 'Back to the map',
-    onClick: () => { if (busy) return; audio.play(sfx.pop()); ctx.go(backToStory ? 'story' : 'worldmap', backToStory ? { arc: storyArc } : undefined); } }, icon('back'));
+    onClick: () => { audio.play(sfx.pop()); ctx.go(backToStory ? 'story' : 'worldmap', backToStory ? { arc: storyArc } : undefined); } }, icon('back'));
 
   // Outing progress cue — a calm row of pips that fill as encounters resolve.
   // Pacing & closure, never a stressful timer (no countdown, no numbers).
@@ -57,7 +57,7 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
   const choicesRow = el('div', { class: 'catch__choices' });
   const tray = el('div', { class: 'catch__tray' }, tenframeSlot, choicesRow);
   // "Hear it again" re-speaks the current wild's prompt (and the phoneme for letters).
-  root.append(back, outingRow, stage, tray, replayButton(() => { if (challenge) challenge.speak(); }));
+  root.append(back, ...(story?[]:[outingRow]), stage, tray, replayButton(() => { if (challenge) challenge.speak(); }));
 
   let pokemon = null;
   let challenge = null;
@@ -112,7 +112,7 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
         label: (v) => v,
         speak: () => audio.playSequence([clip.whichSays(), clip.phoneme(t)]),
         reprompt: () => audio.playSequence([clip.whichSays(), clip.phoneme(t)]),
-        record: (ft) => mastery.recordLetter(t, ft),
+        record: (ft) => {if(!challenge.help)mastery.recordLetter(t,ft)},
         tenframe: null,
       };
     }
@@ -128,10 +128,10 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
       label: (v) => String(v),
       speak: () => {
         const p = isTeen(t) && level !== 'bare' ? audio.playSequence([clip.prompt(t), clip.number(t)]) : audio.speak(clip.prompt(t));
-        p.then(() => { if (level === 'fade' && tf && ctx.alive()) ctx.after(700, () => tf.classList.add('is-faded')); });
+        return p.then(d => { if (level === 'fade' && tf && ctx.alive()) ctx.after(700, () => tf.classList.add('is-faded'));return d; });
       },
       reprompt: () => audio.speak(clip.reprompt(t)),
-      record: (ft) => mastery.record(t, ft),
+      record: (ft) => mastery.record(t,ft,3,'recognition',challenge.choices.join('-'),!!challenge.help),
       tenframe: tf,
     };
   }
@@ -176,9 +176,9 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
       }, challenge.label(value));
       choicesRow.append(btn);
     });
-    gateAnswers(choicesRow, ctx); // tappable only a beat after the prompt is heard
+    gateAnswers(choicesRow,ctx,challenge.speak,()=>{challenge.help=true;firstTry=false;for(const b of choicesRow.children)if(b.textContent===String(challenge.target))b.classList.add('trace')}); // tappable only a beat after the prompt is heard
 
-    ctx.after(450, () => challenge.speak()); // a calm beat before the prompt
+     // a calm beat before the prompt
     scheduleIdle();
   }
 
@@ -233,10 +233,10 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
     alex.src = 'assets/characters/alex/alex-throwing.png';
     audio.play(sfx.whoosh());
     ball.classList.add('is-thrown');
-    await sleep(520);
+    await sleep(520);if(!ctx.alive())return;
 
     ball.classList.add('is-wobbling');
-    for (let i = 0; i < 3; i++) { audio.play(sfx.wobble()); await sleep(320); }
+    for (let i = 0; i < 3; i++) { audio.play(sfx.wobble()); await sleep(320);if(!ctx.alive())return; }
     ball.classList.remove('is-wobbling');
 
     if (!ctx.alive()) return;
@@ -262,9 +262,12 @@ export function renderCatch({ zoneId, story, from, arc }, ctx) {
     audio.speakSequence([clip.catchCheer(rnd(CATCH_CHEER_COUNT)), clip.name(pokemon.id)]);
     const praiseNow = (isNew || Math.random() < 0.25) && !lastCatchPraised;
     lastCatchPraised = praiseNow;
-    if (praiseNow) audio.speak(clip.praise(rnd(PRAISE_COUNT)));
+    if (praiseNow&&!story) audio.speak(clip.praise(rnd(PRAISE_COUNT)));
 
-    showCaughtCard();
+    if(story){
+      earn(storyArc,zoneId);
+      audio.idle().then(()=>{if(ctx.alive())ctx.go('story',{earned:zoneId,arc:storyArc})});
+    }else showCaughtCard();
   }
 
   function showCaughtCard() {

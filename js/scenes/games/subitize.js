@@ -3,6 +3,7 @@
 // (2–5). Rides the number Leitner (restricted to the small set). Errorless: a
 // wrong tap re-shows the dots and re-asks — always solvable.
 
+import {ready} from '../../learning.js';
 import { el, clear, prefersReducedMotion } from '../../ui.js';
 import * as audio from '../../audio.js';
 import { clip } from '../../voices.js';
@@ -36,23 +37,24 @@ export function renderSubitize(_params, ctx) {
     const choicesRow = el('div', { class: 'game__choices' });
     panel.append(el('h2', { class: 'game__title' }, 'Quick Count'), flash, choicesRow);
 
-    const reveal = () => {
+    let hide;const reveal = () => {
+      clearTimeout(hide);
       flash.classList.remove('is-hidden');
-      if (!prefersReducedMotion()) ctx.after(950, () => { if (myToken === token) flash.classList.add('is-hidden'); });
+      if (firstTry && !prefersReducedMotion() && ready('subitize',target)) hide=ctx.after(1900, () => { if (myToken === token) flash.classList.add('is-hidden'); });
     };
     const speak = () => audio.speak(clip.howMany());
-    setPrompt(speak); // "hear it again" re-asks
+    setPrompt(()=>{if(!busy){firstTry=false;reveal();speak()}}); // "hear it again" re-asks
 
     const opts = shuffle([target, ...shuffle(SMALL.filter((n) => n !== target)).slice(0, 2)]);
     opts.forEach((v) => choicesRow.append(choiceBtn(v, 'number', (btn) => {
       if (busy) return;
-      if (v === target) { busy = true; win(root, ctx, { record: () => mastery.record(target, firstTry), next: round, say: () => audio.speak(clip.number(target)) }); }
+      if (v === target) { busy = true; win(root, ctx, { record: () => mastery.record(target,firstTry,3,'subitize',opts.join('-')), next: round, say: () => audio.speak(clip.number(target)) }); }
       else { firstTry = false; reveal(); wrongTap(btn, ctx, () => audio.speak(clip.howMany())); }
     })));
-    gateAnswers(choicesRow, ctx); // answers arrive a beat after "How many?"
+    gateAnswers(choicesRow,ctx,speak); // answers arrive a beat after "How many?"
 
     reveal();
-    ctx.after(450, () => { if (myToken === token) speak(); });
+
     const idle = () => ctx.after(7000, () => { if (myToken === token && !busy) { reveal(); speak(); idle(); } });
     idle();
   }

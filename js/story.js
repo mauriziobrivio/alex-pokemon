@@ -1,3 +1,4 @@
+import {award} from './rewards.js';
 // Story Mode — TWO data-driven arcs sharing one engine (brief 022).
 //
 //  • Arc 1, "rainbow" (the Rainbow Wonder-Quest, brief 015): sunlit day, a rainbow
@@ -160,7 +161,7 @@ export function earn(arc, zone) {
   const key = arcById(arc).earnedKey;
   const list = read(key, []);
   list.push(zone);
-  write(key, list);
+  write(key,list);award(arc+'-'+zone);
   return true; // newly earned (caller plays the celebration)
 }
 
@@ -259,7 +260,6 @@ export function ensureQuestFresh(arc) {
   if (!isQuest(arc)) return false;
   const FLAG = (arcById(arc).id || arc) + 'QuestReady';
   if (read(FLAG, false)) return false;
-  resetQuestProgress(arc);
   write(FLAG, true);
   return true;
 }

@@ -1,3 +1,4 @@
+import {observe} from './learning.js';
 // Battle logic — the retrieve step. Phase 12 (Battle 2.0): gentle REAL stakes — a
 // back-and-forth he can actually lose, with a warm "tuckered out, try again" soft
 // landing (the no-lose-by-construction rule, founder-evolved within no-shame /
@@ -94,9 +95,10 @@ export function makeBlend() {
 
 // Record the outcome against the Leitner boxes (gentle: a miss just means "needs practice").
 export function recordQuestion(q, firstTry) {
-  if (q.type === 'compare') { mastery.record(q.a, firstTry, 2); mastery.record(q.b, firstTry, 2); }
-  else if (q.type === 'match') { q.kind === 'letter' ? mastery.recordLetter(q.target, firstTry) : mastery.record(q.target, firstTry); }
-  else if (q.type === 'blend') { for (const g of graphemes(q.word)) mastery.recordLetter(g, firstTry); } // a digraph is one sound
+  if(q.help)return;
+  if (q.type === 'compare') { observe('compare',q.answer,firstTry,false,q.a+'-'+q.b); }
+  else if (q.type === 'match') { q.kind === 'letter' ? mastery.recordLetter(q.target, firstTry) : mastery.record(q.target,firstTry,3,'recognition',q.choices.join('-'),!!q.help); }
+  else if (q.type === 'blend') { observe('blend',q.word,firstTry,true,'battle'); } // a digraph is one sound
 }
 
 // One of each type per battle, shuffled — variety + guaranteed coverage, WILD_MAX_HP hits to win.

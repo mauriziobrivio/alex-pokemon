@@ -111,6 +111,7 @@ export function renderPokedex(_params, ctx) {
       typeBadges(mon.types, 'detail__types'),
       stages.length > 1 ? el('div', { class: 'detail__evolabel' }, 'Evolution line') : null,
       stages.length > 1 ? line : null,
+      el('button',{class:'sunbtn',onClick:()=>ctx.go('friends',{id:mon.id,from:'pokedex'})},'Play together'),
       el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); overlay.remove(); } }, 'Back to my cards'),
     );
 

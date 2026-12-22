@@ -37,8 +37,9 @@ const PALETTES = { wall: WALLS, floor: FLOORS, rug: RUGS, bed: BEDS, curtain: CU
 const TROPHIES = [
   { key: 'rainbow', when: () => story.finaleSeen('rainbow'), art: 'assets/stickers/st-rainbow.png', label: 'Rainbow trophy' },
   { key: 'wishstar', when: () => story.finaleSeen('wishstar'), art: 'assets/stickers/st-star.png', label: 'Wish-star trophy' },
+  { key:'savemama',when:()=>story.finaleSeen('savemama'),art:'assets/stickers/st-star.png',label:'Saved Mama keepsake' },
   { key: 'savedada', when: () => story.finaleSeen('savedada'), art: 'assets/stickers/st-trophy.png', label: 'Saved-Dada keepsake' },
-  { key: 'firstread', when: () => firstReadDone(), art: 'assets/stickers/st-medal.png', label: 'First word read' },
+  { key: 'firstread', when: () => firstReadDone(), art: 'assets/stickers/st-medal.png', label: 'Reading keepsake' },
   { key: 'evolved', when: () => anyEvolved(), art: 'assets/stickers/st-bolt.png', label: 'Evolution memento' },
   { key: 'friends', when: () => caughtCount() >= 10, art: 'assets/stickers/st-badge.png', label: 'Lots of friends' },
 ];
@@ -62,7 +63,7 @@ export function renderRoom(_params, ctx) {
   // ---- the room stage (CSS-drawn; the placed items live on top) ----
   const stage = el('div', { class: 'room__stage', 'aria-label': 'Your room — tap to place your things' });
   // optional bespoke backdrop drop-in (hidden if the file isn't there)
-  stage.append(charImg('assets/room/room-bg.png', 'room__bg', ''));
+  // CSS furniture supplies the room. No optional backdrop request.
   // the cozy furniture (decorative; he can place things anywhere, including on the shelf/bed)
   stage.append(
     el('div', { class: 'room__window' }, el('span', { class: 'room__curtain room__curtain--l' }), el('span', { class: 'room__curtain room__curtain--r' })),

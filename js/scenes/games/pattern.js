@@ -121,8 +121,7 @@ export function renderPattern(params, ctx) {
       ctx.after(1700, () => { if (ctx.alive()) rowEl.classList.remove('is-hinting'); });
     }
 
-    gateAnswers(choicesRow, ctx); // choices arrive a beat after the prompt
-    ctx.after(450, () => { if (myToken === token) speak(); });
+    gateAnswers(choicesRow,ctx,speak);
     const idle = () => ctx.after(7000, () => { if (myToken === token && !busy) { speak(); idle(); } });
     idle();
   }

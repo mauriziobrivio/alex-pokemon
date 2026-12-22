@@ -1,3 +1,4 @@
+import {observe,ready,evidence} from './learning.js';
 // The adaptive push: a 3-box Leitner system over the number items 1–20.
 //
 //   Box 1 — new / missed: appears most, full ten-frame scaffold.
@@ -31,7 +32,9 @@ export const getBox = (n) => boxes[n] || 1;
 // far a correct answer may promote (without ever demoting) — Battle's magnitude
 // comparison passes maxBox=2 so it can't push a teen to the bare-numeral box and
 // strip the Catch ten-frame, which only genuine recognition (Catch/Train) should.
-export function record(n, firstTryCorrect, maxBox = 3) {
+export function record(n, firstTryCorrect, maxBox = 3, task='recognition', example='',help=false) {
+  observe(task,n,firstTryCorrect,help,example);
+  if(task!=='recognition'||help)return;
   if (firstTryCorrect) boxes[n] = Math.max(getBox(n), Math.min(maxBox, getBox(n) + 1));
   else boxes[n] = 1;
   save();
@@ -39,8 +42,8 @@ export function record(n, firstTryCorrect, maxBox = 3) {
 
 // Weighted pick of the next target number — Box 1 items come up most often.
 // `avoid` keeps us from repeating the immediately-previous target back-to-back.
-export function pickTarget(avoid = null) {
-  const pool = NUMBERS.filter((n) => n !== avoid);
+export function pickTarget(avoid = null,min=1) {
+  const pool = NUMBERS.filter((n) => n !== avoid && n>=min);
   const candidates = pool.length ? pool : NUMBERS;
   const weighted = [];
   for (const n of candidates) {
@@ -57,6 +60,7 @@ export function pickTarget(avoid = null) {
 export function scaffold(n) {
   const box = getBox(n);
   if (!isTeen(n)) return box === 1 ? 'fade' : 'bare'; // 1–10: he's solid; light support
+  if (!ready('recognition',n)) return 'full';
   if (box === 1) return 'full';
   if (box === 2) return 'fade';
   return 'bare';
@@ -98,11 +102,15 @@ export const comfortableLetterSet = () => new Set(comfortableLetters());
 // A snapshot of the letter Leitner for the grown-up Progress view (Part 2).
 export const letterSnapshot = () => { const o = {}; for (const ch of LETTERS) o[ch] = getLetterBox(ch); return { boxes: o, unlocked: unlockedCount }; };
 
+const credits=new Set(read('creditedSounds',unlockedLetters().filter((ch,i)=>getLetterBox(ch)===3||i<unlockedCount-LETTER_START_UNLOCKED)));
 export function recordLetter(ch, firstTryCorrect) {
+  if(!unlockedLetters().includes(ch))return;
+  observe('letter',ch,firstTryCorrect);
   const cur = letterBoxes[ch] || 1;
   if (firstTryCorrect) {
     letterBoxes[ch] = Math.min(3, cur + 1);
-    if (letterBoxes[ch] === 3 && unlockedCount < LETTERS.length) {
+    if (cur<3 && letterBoxes[ch] === 3 && !credits.has(ch) && unlockedCount < LETTERS.length) {
+      credits.add(ch);write('creditedSounds',[...credits]);
       unlockedCount += 1;                       // master one -> introduce the next
       const next = LETTERS[unlockedCount - 1];
       if (!letterBoxes[next]) letterBoxes[next] = 1;

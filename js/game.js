@@ -90,13 +90,13 @@ export function recordWord(word) {
 // Words Alex has READ on his own (decoded unprompted), distinct, most-recent first —
 // separate from getWords (words he BUILT with the guided scaffold). His FIRST
 // independent read is a one-time keepsake (a trophy in his Room).
-export const getWordsRead = () => read('wordsRead', []);
+export const getWordsRead = () => read('confirmedRead', []);
 export function recordWordRead(word) {
   if (!word) return getWordsRead();
-  const list = read('wordsRead', []).filter((w) => w !== word); // move-to-front, no dupes
+  const list = read('confirmedRead', []).filter((w) => w !== word); // move-to-front, no dupes
   list.unshift(word);
   const capped = list.slice(0, 80);
-  write('wordsRead', capped);
+  write('confirmedRead', capped);
   return capped;
 }
 export const firstReadDone = () => !!read('firstReadDone', false);

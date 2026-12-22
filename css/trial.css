@@ -1,0 +1,271 @@
+/* Private test • shared touch controls */
+.sunbtn,.sand-letter{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 22px;box-sizing:border-box;min-width:76px;min-height:76px;border:3px solid #fff3a7;border-radius:26px;background:linear-gradient(#fff092,#ffc040);color:#32234e;font:900 clamp(18px,2.4vw,27px)/1.04 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;box-shadow:0 5px #ab5832,0 9px 16px #30143e44;cursor:pointer;touch-action:manipulation}
+.sunbtn:active,.sand-letter:active{scale:.95}
+.sunbtn.quiet,.buddy-top .sunbtn,.bridge-back,.replay-cut{background:#26365f;color:white;border:2px solid #c0e0ff;box-shadow:0 4px #121837}
+.sunbtn .ic{width:38px;height:38px}
+.sunbtn:disabled{opacity:.52}
+.trace,.previewing,.show-me{outline:5px solid #fff69e!important;outline-offset:3px;box-shadow:0 0 24px #ffae00!important}
+.btn--back,.replay-btn,.quest-stop,.berry,.story__explore,.sticker-strip,.pokeball-btn,.btn--big{min-width:72px;min-height:72px}
+.train__panel{max-height:96%;overflow:auto}
+.berry-field{gap:9px}
+.home__hello{display:none}
+.home__playlearn{gap:12px;flex-wrap:wrap}
+.home__playlearn .btn,.home__menu .btn{flex:1;min-width:128px;padding:8px;min-height:78px;font-size:clamp(16px,2.1vw,24px)}
+.home__menu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(760px,94%)}
+.starter__stage{margin-top:auto;margin-bottom:3vh}
+.catch__grass{z-index:0;bottom:6%;height:39%}
+.catch__wild{z-index:1}
+.catch__ball{z-index:3}
+.exit-test{position:fixed;bottom:0;left:2px;color:#2d2850;background:#fff0c8;border:1px solid #cca244;border-radius:4px;padding:2px 6px;font:700 13px/1.1 system-ui;z-index:5000}
+.living__panel{max-height:62vh;overflow-y:auto}
+.living__panel>.btn,.living__panel>.sunbtn{min-height:72px;flex-shrink:0}
+.feeding .berry-field{flex-shrink:0}
+.buddyfoot .sunbtn{flex-shrink:0}
+.subitize__flash.is-hidden{display:flex!important;visibility:hidden}
+.save-warning{position:fixed;z-index:2000;bottom:0;background:#49294d;color:white;padding:6px;max-width:90%;pointer-events:none}
+.backup{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:12px}
+.backup button{padding:10px;border-radius:12px;background:#d1f6ff;font:inherit}
+.map-packs{position:absolute;right:2%;bottom:3%;z-index:4;font-size:18px;padding:6px 12px}
+.replay-cut{padding:6px}
+.scene.story--chooser{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 3% calc(22px + env(safe-area-inset-bottom));gap:13px;overflow:auto;background:radial-gradient(ellipse at 68% 0,#eafffc,transparent 58%),linear-gradient(170deg,#96d6fb,#e1f4dd 60%,#ffdeb4)}
+.start-top,.trial-actions,.trial-quests{display:grid;width:min(880px,97%);grid-template-columns:1fr 1fr;gap:16px;flex-shrink:0}
+.start-top{grid-template-columns:1fr auto minmax(24%,auto);align-items:center}
+.start-top .sunbtn{height:80px}
+.start-top .story__explore{margin:0;height:80px;position:static}
+.start-top .revisit{padding:4px}
+.resume .smallguide{height:67px;width:62px;object-fit:contain}
+.story--chooser .story__title{font-size:clamp(24px,4.1vh,40px);margin:0;line-height:1.04;color:#2d305a;text-shadow:none}
+.trial-actions .little-bridge{background:linear-gradient(125deg,#45305f,#2d4d80);border-color:#957cbf;color:#fff4c2;box-shadow:0 5px #262243}
+.trial-actions .pack-button{background:linear-gradient(125deg,#067370,#0a646f);color:#fffde8;border-color:#76dece;box-shadow:0 5px #16445d}
+.trial-quests{flex:1 0 284px;grid-template-rows:repeat(2,minmax(134px,1fr));max-height:650px}
+.trial-quests .adventure-card{width:100%;height:100%;margin:0;min-height:0;max-height:none;min-width:0;padding:10px;gap:5px;align-items:center;justify-content:center;border-radius:26px;box-shadow:0 5px 0 #25265a40,0 8px 16px #32336624}
+.trial-quests .adventure-card__art{max-height:50%;min-height:0}
+.trial-quests .adventure-card__title{font-size:clamp(18px,2.9vh,32px);line-height:1}
+.trial-quests .adventure-card__sub{display:none}
+.trial-quests .adventure-card__count{font-size:17px}
+.trial-quests .adventure-card:first-child,.trial-quests .adventure-card:nth-child(2){justify-content:flex-end;background:linear-gradient(160deg,#63cde8,#425289 73%)}
+.trial-quests .adventure-card:nth-child(2){background:radial-gradient(ellipse at center,#ffe7a7,#b45068 77%)}
+/* Lantern Bridge */
+.scene.bridge-world{display:block;background:#2a355c url('../bridge.svg') center/100% 100% no-repeat;color:#fff3cd;text-align:center;overflow:auto}
+.bridge-back{position:absolute;top:14px;left:15px;padding:4px}
+.bridge-title,.bridge-hint{position:relative;width:fit-content;margin:0 auto;text-shadow:0 2px 6px #211336}
+.bridge-title{font-size:clamp(25px,4.9vh,48px);font-weight:900;padding-top:max(22px,env(safe-area-inset-top))}
+.bridge-hint{font-weight:bold;font-size:clamp(18px,2.8vh,26px);padding-top:6px}
+.bridge-house{position:absolute;top:34%;left:85%;height:24%;width:17%;transform:translate(-50%,-55%);display:grid;place-items:center}
+.mother{position:absolute;width:100%;height:100%;object-fit:contain;opacity:0;transform-origin:center bottom}
+.across .bridge-house{background:radial-gradient(ellipse,#ffe490 15%,#ffba3c66 36%,transparent 68%)}
+.across .mother{opacity:1;animation:happywave 1.6s .6s both}
+@keyframes happywave{0%{opacity:0;transform:translateY(12px)}40%,80%{opacity:1;transform:rotate(6deg)}60%{transform:rotate(-5deg)}}
+.flying-light{position:absolute;z-index:4;width:24px;height:24px;border-radius:100%;background:#fffadf;box-shadow:0 0 15px 6px gold,0 0 58px 25px orange;pointer-events:none;animation:firefly 1.2s ease both}
+@keyframes firefly{0%{left:10%;top:63%}55%{left:49%;top:25%}100%{left:85%;top:33%;opacity:0}}
+.bridge-action{position:absolute;bottom:6%;width:100%;left:0;display:grid;justify-items:center;gap:24px;min-width:460px}
+.fork-signs{display:flex;gap:clamp(28px,6vw,90px);padding-bottom:13vh}
+.woodsign{position:relative;font-size:clamp(68px,11vw,120px);width:min(27vw,235px);height:min(24vh,168px);background:repeating-linear-gradient(2deg,#ffdf9a 0 11px,#fbd591 12px 14px);border:7px solid #ca7a49;color:#4a2631;border-radius:14px;box-shadow:0 9px #603241,0 17px 26px #20133260;animation:posts .45s ease-out}
+.woodsign:after{content:'';position:absolute;bottom:-76px;left:42%;width:16%;height:68px;background:linear-gradient(90deg,#6b3b40,#99574a,#693540);border-radius:0 0 8px 8px}
+@keyframes posts{from{transform:translateY(36px);opacity:0}}
+.banks{display:flex;gap:18px;align-items:center}
+.bank{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 9px 12px;border:3px solid #ca8354;border-radius:18px;box-shadow:0 8px #422337,0 18px 22px #19203f88,inset 0 2px 0 #ffce90;background:linear-gradient(#633a47,#402945 47%,#bd7954 48%,#72434a 51%,#422845)}
+.lamp{display:grid;place-items:center;border:0;box-shadow:none;padding:0;width:clamp(72px,8.2vw,102px);height:clamp(72px,11vh,98px);border-radius:12px;background:#18192e70;position:relative}
+.paperlamp{display:inline-block;width:42px;height:47px;position:relative;border:2px solid #bca3a3;border-radius:42% 42% 48% 48%;background:repeating-linear-gradient(0deg,#50466a 0 5px,#3c3253 5px 6px)}
+.paperlamp i:before,.paperlamp i:after{position:absolute;content:'';width:65%;left:17%;height:6px;border-radius:3px;background:#b27653;top:-5px}
+.paperlamp i:after{top:auto;bottom:-4px}
+.lit .paperlamp,.little-bridge .paperlamp{background:repeating-linear-gradient(0deg,#ffd92e11 0 5px,#b25b302f 5px 6px),radial-gradient(#fffde0 21%,#ffda57 49%,#ff8b21 80%);box-shadow:0 0 20px 3px #ffba37a6;border-color:#ffdc76}
+button.lit .paperlamp{animation:lightup .38s ease-out}
+button.lit .paperlamp:after{content:'';display:block;position:absolute;top:115%;width:100%;height:7px;background:#ffbc49;filter:blur(4px)}
+@keyframes lightup{from{transform:scale(.7)}55%{transform:scale(1.09)}}
+.bridge-tools,.buddyfoot{display:flex;gap:16px;justify-content:center;align-items:center}
+.bell{width:105px;height:91px}
+.brassbell{position:relative;width:42px;height:45px;border-radius:50% 50% 20% 20%;background:linear-gradient(100deg,#a65714,#fff292 34%,#fba928 82%,#bc5320);border:3px solid #a34a24;box-shadow:0 5px #703723,0 10px 0 -7px #562034}
+.brassbell:before{content:'';position:absolute;left:10px;top:-11px;width:11px;height:9px;border:3px solid #9c5425;border-radius:100%}
+@media(max-width:890px){.banks{flex-direction:column}.bridge-action{bottom:4%;gap:21px}.lamp{width:clamp(72px,12vw,96px);height:clamp(72px,8.5vh,91px)}}
+@media(max-height:650px) and (min-width:891px){.bridge-action{bottom:3%;gap:16px}.bell{height:76px}.lamp{height:72px}.bridge-house{height:18%;top:31%}}
+
+.panel{max-height:92vh;overflow:auto}
+.trial-quests .adventure-card{max-width:none}
+.scene.buddies{background-color:#1d2049;background-image:radial-gradient(ellipse at 50% 49%,#6964ae 0,#3d3778 37%,#20214b 76%,#101934);padding:calc(14px + env(safe-area-inset-top)) 2% calc(18px + env(safe-area-inset-bottom));overflow:auto;color:white}
+.buddy-top,.buddyfoot{display:flex;justify-content:center;align-items:center;gap:14px}
+.buddy-top{width:min(88%,850px);justify-content:space-between}
+.buddy-top .sunbtn,.buddyfoot .sunbtn{font-size:clamp(16px,2.4vw,25px);padding:8px 17px}
+.buddy-area{flex:1 0 auto;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(14px,2.9vh,32px);width:100%;position:relative}
+.buddy-area h1,.sand h1{font-size:clamp(26px,4.7vh,46px);margin:7px 0;color:#fff4cd;text-shadow:0 2px 6px #1a1447}
+.sunbtn.foilpack{display:flex;position:relative;flex-direction:column;gap:0;min-height:294px;height:min(51vh,495px);width:min(35vh,350px);min-width:215px;isolation:isolate;border:2px solid #fff4bc;border-radius:6px;box-shadow:inset 4px 0 2px #ffffff90,inset -12px 0 16px #2c217299,0 20px 35px #0e13349e,0 0 75px #ffbc5661;transform:rotate(-5deg);background:repeating-linear-gradient(70deg,#fff1 0 1px,transparent 1px 5px),linear-gradient(134deg,#74fff0,#387dcc 20%,#263d92 36%,#795bca 51%,#e18391 76%,#ffb554);color:#fff3b7;text-shadow:0 3px #39265c;animation:packfloat 3s ease-in-out infinite}
+@keyframes packfloat{50%{transform:translateY(-8px) rotate(3deg)}}
+.foilpack strong{font-size:clamp(34px,6.6vh,74px);font-style:italic;letter-spacing:-.05em}
+.foilpack small{color:white;margin-top:8%;font-size:18px}
+.foilpack:after,.tear-strip{content:'';position:absolute;left:-1%;width:102%;height:8%;background:repeating-linear-gradient(90deg,#ffe28a 0 2px,#e6a457 3px 4px,#fff4d4 5px 6px);bottom:-1%;box-shadow:0 2px #744b43}
+.tear-strip{bottom:auto;top:-1%;border-bottom:3px dashed #fff4c8;animation:readystrip 1.8s infinite}
+@keyframes readystrip{50%{box-shadow:0 0 18px 6px #fff3a7}}
+.torn .tear-strip{animation:rip .43s both}
+@keyframes rip{to{transform:translate(50%,-95%) rotate(28deg);opacity:0}}
+.foil-sun,.seal{width:min(18vh,162px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#ffe48d,#fff7be 58%,#bb742d 59% 61%,#ffd383 62%);border-radius:50%;box-shadow:0 4px 0 #572d7d,0 0 35px #ffc553;color:#844c20;margin-bottom:6%}
+.foil-sun .ic,.seal .ic{width:75%;height:75%}
+.revealhand{display:flex;gap:2vw;perspective:1200px}
+.reveal-slot{display:flex;flex-direction:column;align-items:center;gap:8px}
+.buddies .card,.sunbtn.mystery{aspect-ratio:444/568;width:min(28vw,33vh);height:auto;max-width:none;min-height:0;display:block;border-radius:14px;cursor:pointer;box-shadow:0 9px 23px #17164b70}
+.sunbtn.mystery{display:flex;flex-direction:column;background:repeating-linear-gradient(45deg,#fff1 0 2px,transparent 2px 10px),radial-gradient(#28a7ac,#214473);color:#fff8bb;border:6px solid #ffd369;box-shadow:inset 0 0 0 3px #fff9c1,0 0 28px #ffcc61}
+.mystery:disabled{opacity:.55;box-shadow:none}
+.mystery:enabled{animation:invite 1.7s ease infinite}
+@keyframes invite{50%{transform:translateY(-10px);box-shadow:0 0 45px #ffeb9e}}
+.seal{width:72%}
+.dealHint,.tinyTag,.friend-msg,.friend-tag{padding:7px 14px;border-radius:30px;font-size:clamp(17px,2.6vh,28px);font-weight:900;color:#fffac5;background:#241643cc;text-align:center}
+.turn-over{animation:turncard .51s ease-out both}
+@keyframes turncard{0%{transform:rotateY(-87deg) scale(.8)}72%{transform:rotateY(7deg) scale(1.05)}}
+.owned-grid{display:grid;grid-template-columns:repeat(3,auto);gap:clamp(10px,2vh,22px)}
+.owned-grid .card{width:min(26vw,21vh)}
+.owned-grid .card__name{font-size:clamp(11px,1.9vh,18px)}
+.buddy-area.album,.buddy-area.visit{gap:1.55vh}
+.friend-tag{display:flex;align-items:center;gap:12px}
+.pet{padding:0;width:min(48vw,39vh);height:min(48vw,39vh);background:radial-gradient(ellipse at center,#ffefb6aa,transparent 70%);border:0;box-shadow:none}
+.pet .sprite{width:94%;height:94%;animation:idle-bob 3s ease-in-out infinite}
+.snack,.petheart{position:absolute;left:45%;top:48%;color:#ff5573;font-size:88px;pointer-events:none;animation:floatgift 1s ease-in forwards}
+.snack{border-radius:50%;width:56px;height:53px;background:radial-gradient(circle at 30% 25%,#ffebc4,#ff5f5e 25%,#b91054 77%);border-top:9px solid #79d453}
+@keyframes floatgift{0%{transform:translate(-120px,80px) scale(.5)}60%{transform:translate(0,-50px) scale(1)}100%{opacity:0;transform:translate(0,-45px) scale(.5)}}
+.sand{justify-content:center;gap:2.6vh;background:linear-gradient(#1537686c,transparent 50%,#ffc26a99),url('../assets/backgrounds/bg-beach.png') center/cover;overflow:hidden}
+.sand-row{display:flex;gap:16px;z-index:1}
+.sand-letter{font-size:clamp(60px,10vh,98px);width:clamp(100px,13vw,146px);background:#ffdf9a;border-color:#fff1b7;color:#714026}
+.read-sound{background:#fffbdb;color:#075c5e;box-shadow:0 6px 0 #25827e}
+.beach-friend{width:30vh;height:30vh}
+.washed .beach-friend{animation:lightup .6s both}
+.tide{position:absolute;bottom:-45%;height:40%;width:140%;border-radius:50%;background:#79e5e9bb;border-top:24px solid #fffc;pointer-events:none}
+.washed .tide{animation:comeashore 2.5s ease}
+@keyframes comeashore{48%{transform:translateY(-90%) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}.across .mother{opacity:1}.flying-light,.snack,.petheart{display:none}}
+/* Refinements for portrait and landscape tablet sizes */
+.pokeball-btn{width:clamp(88px,13vh,135px);height:clamp(88px,13vh,135px)}
+.starter__preview:empty,.starter__name:empty{display:none}
+.starter__preview{width:clamp(84px,16vh,158px);height:clamp(84px,16vh,158px)}
+.starter__stage{padding:12px;gap:7px;max-height:92%;overflow:auto}
+.btn--confirm,.story-banner,.quest-banner,.team-pick__cell,.tile,.numbtn,.readit__letter,.word-card,.train__buddybtn,.sticker-strip,.sticker-strip button{min-width:72px;min-height:72px}
+.scene.home{gap:7px;justify-content:safe center}
+.home__menu,.home__playlearn,.quest-banner,.story-banner,.sticker-strip{position:relative;z-index:3;flex-shrink:0}
+.scene.home .gear{z-index:6}
+.scene.story--chooser{gap:16px}
+.trial-quests .adventure-card--headline{flex-direction:column}
+.trial-quests .adventure-card .adventure-card__count{position:relative;right:auto;top:auto}
+.adventure-card,.sunbtn,.game-card,.story__explore{-webkit-touch-callout:none;touch-action:manipulation}
+.story--quest .story__map{height:clamp(335px,51vh,550px);flex-shrink:0;width:95vw}
+.story--quest .quest-stop{width:72px;height:72px}
+.story--quest .quest-stop__label{font-size:clamp(11px,1.3vw,15px)}
+.story--quest .story__cast .char{height:clamp(62px,11vh,116px)}
+.story--quest .story__explore{margin-top:3px}
+.sunbtn.lamp:active{scale:1}
+.lit .paperlamp:before{content:"★";font-size:24px;color:#8f4216;text-shadow:0 1px 2px #fff;position:absolute;inset:0;display:grid;place-items:center}
+.bridge-tools button{min-width:117px;padding:8px 14px}
+.bridge-tools .bell{min-width:94px}
+.bridge-tools button .ic{width:28px;height:28px}
+.bridge-back,.replay-btn{z-index:5}
+.replay-cut{position:absolute;right:5%;bottom:18px}
+.train__panel.feeding{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;justify-items:center;gap:10px;width:min(760px,88%);max-height:96%;overflow:auto;align-content:safe center;flex-shrink:0;padding:16px}
+.feeding .train__title{font-size:22px;grid-column:1/3}
+.feeding .feed-target{font-size:40px;margin:0}
+.feeding .tenframe{grid-column:1/3}
+.feeding .train__buddy--small .sprite{width:76px;height:76px}
+.feeding .feed-counter{font-size:24px;min-height:25px;line-height:1;margin:0;grid-column:1/4}
+.feeding .berry-field,.feeding>.btn,.feeding>.buddyfoot{grid-column:1/4}
+.feeding .berry-field{display:grid;grid-template-columns:repeat(7,72px);gap:7px;max-width:none;justify-content:center}
+.feeding .berry{width:72px;height:72px;transform:none}
+.feeding .berry:before{inset:14% 6% 3%}
+.berry-test .berry-field{grid-template-columns:repeat(5,72px);gap:7px}
+.berry-test .train__buddy{display:none}
+.berry-test .berry.picked{outline:4px solid #34734a;border-radius:22px;background:#a4f5c2}
+.berry-test .berry.picked:after{content:"✓";top:10%;left:10%;background:none;color:white;text-shadow:0 2px #513030;width:80%;height:80%;font:bold 39px/1.5 system-ui;transform:none}
+.berry-test .berry:nth-child(n+11):nth-child(-n+15){margin-top:9px}
+.parent-confirm{padding:12px;font:700 15px system-ui;background:#f3e8fa;color:#4f325c;border:1px solid #b5a4ce;border-radius:14px}
+.scene.games .games__grid{margin-top:14px}
+.buddy-area.visit .friend-msg{align-self:center}
+.buddy-area.album .card{padding:0}
+.win__card{overflow:auto;max-height:94vh}
+.win__actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
+.win__actions .btn,.win__actions .sunbtn{font-size:20px;padding:6px 12px}
+@media (max-width:890px) and (max-height:790px){.lamp{width:72px;height:72px}.bank.permanent{grid-template-columns:repeat(10,1fr)}.permanent .lamp{width:51px;height:65px}.bridge-action{bottom:4%;gap:16px}.bridge-tools .sunbtn{font-size:19px}}
+@media(min-width:891px) and (max-height:710px){.feeding .train__buddy--small{display:none}.feeding .tenframe{grid-column:1/4}.feeding .feed-counter{position:absolute;bottom:6%;right:22%}.train__panel.feeding{gap:5px;padding:9px}.story--quest .story__cast{display:none}.scene.home .home__menu .btn{min-height:72px}}
+@media(max-width:800px){.home__playlearn,.home__menu{max-width:86%}.story--quest .story__map{width:97vw}.start-top .btn,.start-top .sunbtn{font-size:19px;padding:6px}.story--chooser .trial-actions .sunbtn{font-size:21px}}
+.story--quest .squad{position:absolute;left:2%;bottom:3%;z-index:4;font-size:18px;padding:8px 13px}
+/* Keep room for the quest map on a short landscape screen. */
+@media(min-width:891px){.story--quest .story__map{height:clamp(335px,51vh,550px)}}
+@media(max-height:710px){.story--quest .story__map{height:clamp(321px,55vh,380px)}}
+/* Chapter motion follows the device preference below. */
+
+/* Storybook paintings. Leave the progress counter and titles below the art. */
+.trial-quests .adventure-card.has-cover {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:minmax(0,1fr) auto;
+  padding:0; gap:0; background:#1b3052; text-align:left;
+}
+.trial-quests .adventure-card.has-cover::after {display:none}
+.trial-quests .has-cover .adventure-card__cover {
+  grid-area:1/1/2/3; position:relative; min-height:0; min-width:0; object-position:50% 33%;
+}
+.trial-quests .has-cover .adventure-card__title {
+  grid-area:2/1; padding:9px 5px 10px 14px; line-height:1.04; font-size:clamp(17px,2.1vw,25px);
+}
+.trial-quests .has-cover .adventure-card__count {
+  grid-area:2/2; margin-right:12px; color:#ffe796; opacity:1; white-space:nowrap; font-size:clamp(15px,1.9vw,20px);
+}
+.story--quest .story__cast .char--kaitlin {height:clamp(88px,14vh,149px)}
+/* The first row contains the entire illustration. The second row never obscures it. */
+.story--quest .cutscene {position:fixed}
+.story--quest:has(.cutscene,.fork-pick) {overflow:hidden}
+.story-painting {display:none}
+.cutscene.cutscene--has-bg {
+  display:grid; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto;
+  isolation:isolate; background:#172a49;
+}
+.cutscene--has-bg::before {
+  content:""; position:absolute; inset:-6%; z-index:-1; background:var(--illustration) center/cover;
+  filter:blur(22px); opacity:.36; pointer-events:none;
+}
+.cutscene--has-bg .story-painting {
+  grid-area:1/1; position:relative; min-height:0; min-width:0; display:block; container-type:size;
+}
+.cutscene--has-bg .cutscene__bg {object-fit:contain;opacity:1}
+.cutscene--has-bg .cutscene__stage {display:none}
+.cutscene--has-bg .cutscene__caption {
+  grid-area:2/1; background:#172a49; display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+  gap:14px; padding:13px max(3vw,env(safe-area-inset-right)) calc(17px + env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));
+  border-top:2px solid #ffc668; box-shadow:0 -4px 18px #172a4930;
+}
+.cutscene--has-bg .cutscene__title {font-size:clamp(21px,2.5vw,32px);line-height:1.22;text-align:left;text-wrap:pretty}
+.cutscene--has-bg .cutscene__cta,.cutscene--has-bg .replay-cut {position:static;min-height:74px;max-width:31vw}
+.cutscene--has-bg .cutscene__cta {font-size:clamp(20px,2.55vw,28px);padding:10px 20px;line-height:1.15;white-space:normal}
+.story-word {
+  position:absolute; top:60%; left:50%; transform:translate(-50%,-50%); pointer-events:none;
+  font:800 7vmin/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif; font-size:min(8cqw,12cqh);
+  letter-spacing:.075em; color:#803a14; text-shadow:0 2px 0 #fff2c2; animation:word-appears .45s .22s ease-out both;
+}
+.story-word--beach {top:50%;margin-top:min(10cqw,15cqh)}
+.story-word--river {top:50%;margin-left:min(16cqw,24cqh);margin-top:min(3cqw,4.5cqh);color:#fffddd;text-shadow:0 2px 3px #553202,0 0 .18em #ffc629,0 0 .45em #ffc629}
+.story-word--snowfield {top:50%;margin-top:min(21cqw,31.5cqh);color:#253f75;text-shadow:0 0 7px white,0 0 18px white}
+@keyframes word-appears {from{opacity:0}to{opacity:1}}
+@media (max-aspect-ratio:1/1) {
+  .cutscene--has-bg .cutscene__caption {grid-template-columns:auto auto;justify-content:center;gap:19px;padding:24px 6% calc(24px + env(safe-area-inset-bottom))}
+  .cutscene--has-bg .cutscene__title {grid-column:1/3;text-align:center;font-size:clamp(21px,3.8vw,33px)}
+  .cutscene--has-bg .cutscene__cta {max-width:59vw}
+  .cutscene--has-bg .replay-cut {justify-self:end}
+  .cutscene--has-bg .story-painting {align-self:end;width:100%;height:auto;max-height:100%;aspect-ratio:3/2}
+  .cutscene.cutscene--has-bg {align-content:center;grid-template-rows:minmax(0,min(67vw,68%)) auto}
+}
+.story--quest .panel-overlay.fork-pick {padding:10px;position:fixed;overflow:auto;background:#12243dd1}
+.fork-pick .fork-pick__panel {width:min(730px,96vw);padding:14px;gap:10px;max-height:98vh;overflow:auto;align-items:stretch}
+.fork-illustration {display:block;width:100%;height:clamp(120px,calc(100vh - 295px),460px);object-fit:contain;border-radius:16px;flex-shrink:0}
+.fork-pick .fork-pick__cards {margin:0;gap:13px}
+.fork-pick .fork-pick__card {padding:5px 10px;min-height:84px;gap:8px;flex-direction:row}
+.fork-pick .fork-pick__glyph {height:48px;width:48px;flex-shrink:0}
+.fork-pick .fork-pick__label {font-size:clamp(16px,2.4vw,21px)}
+.fork-pick .sunbtn.quiet {align-self:center;min-width:145px}
+/* Keep the actual count on screen, with the painting above the two banks. */
+.bridge-illustration {display:none}
+.bridge-world.across.has-crossing {
+  display:grid;grid-template-columns:100%;grid-template-rows:auto auto minmax(120px,1fr) auto;
+  gap:5px;background:radial-gradient(ellipse at 50% 45%,#63437a,#172949 77%);padding-bottom:calc(16px + env(safe-area-inset-bottom));
+}
+.has-crossing .bridge-house {display:none}
+.has-crossing .bridge-title {grid-area:1/1;padding-top:8px}
+.has-crossing .bridge-hint {grid-area:2/1;padding-top:0}
+.has-crossing .bridge-illustration {display:block;grid-area:3/1;object-fit:contain;width:100%;min-height:0;height:100%;align-self:center;animation:cross-light .6s ease-out}
+.has-crossing .bridge-action {position:relative;grid-area:4/1;bottom:auto;gap:14px;padding-top:5px}
+.has-crossing .lamp {height:clamp(55px,8vh,76px)}
+.has-crossing .paperlamp {width:35px;height:40px}
+@keyframes cross-light {from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  .story-word,.has-crossing .bridge-illustration,.story__cast .char--kaitlin {animation:none}
+}

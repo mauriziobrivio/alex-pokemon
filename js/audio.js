@@ -112,160 +112,79 @@ function startBuffer(c, buf, node) {
 export function getContext() { return getCtx(); }
 export function setDuckHook(h) { duckHook = h; }
 const isVoiceUrl = (url) => typeof url === 'string' && !url.includes('/sfx/');
-function duckFor(url, durationSec) {
-  if (!duckHook || !isVoiceUrl(url)) return;
-  duckHook.start();
-  setTimeout(() => duckHook && duckHook.end(), (Math.max(0, durationSec) + 0.15) * 1000);
+// Every queued item resolves on actual completion, cancellation or failure.
+let generation=0,chain=Promise.resolve(),active=null;
+const pendingStops=new Set();
+export function clearVoice(){
+ generation++;for(const stop of [...pendingStops])stop();
+ chain=Promise.resolve();active=null;
 }
-
-// All VOICE playback shares ONE current-voice source — the queue (play) AND the
-// exclusive channel (playExclusive, used for counting + the pack reveal). Any new
-// voice stops the one currently sounding before it starts, so two of Dada's lines
-// can NEVER overlap (audio-first), no matter which path queued them. SFX never
-// participate (no /sfx/ url is a "voice") so they still layer freely under speech.
-let currentVoiceSrc = null;
-function stopCurrentVoice() { if (currentVoiceSrc) { try { currentVoiceSrc.stop(); } catch (_) {} currentVoiceSrc = null; } }
-
-// Play one clip by URL. Returns a promise that resolves when it (roughly) ends,
-// so callers can chain. Resolves immediately-ish for missing clips.
-export function play(url) {
-  if (useWebAudio) {
-    const c = getCtx();
-    if (c) {
-      const go = async () => {
-        let buf = buffers.get(url);
-        if (buf === undefined) buf = await preload(url);
-        if (!buf) { playFallback(url); return 0; }
-        const voice = isVoiceUrl(url);
-        if (voice) stopCurrentVoice();       // a queued voice line replaces any voice still sounding
-        const src = startBuffer(c, buf, voice ? voiceGain : sfxGain);
-        if (voice) { currentVoiceSrc = src; src.onended = () => { if (currentVoiceSrc === src) currentVoiceSrc = null; }; }
-        duckFor(url, buf.duration);
-        return buf.duration;
-      };
-      if (c.state !== 'running') {
-        return c.resume().then(go, () => { playFallback(url); return 0; });
-      }
-      return go();
-    }
-  }
-  playFallback(url);
-  return Promise.resolve(0);
+function wait(ms){return new Promise(resolve=>{
+ const done=()=>{clearTimeout(timer);pendingStops.delete(done);resolve()};
+ const timer=setTimeout(done,ms);pendingStops.add(done)
+})}
+function sound(url,voice,gen){
+ if(!url||muted||!volume)return Promise.resolve(0);
+ return new Promise(resolve=>{
+   let source,element,duck=false,ended=false,timer,launched=false;
+   const finish=(seconds=0)=>{
+    if(ended)return;ended=true;clearTimeout(timer);pendingStops.delete(cancel);
+    if(voice&&active===cancel)active=null;
+    if(duck)duckHook?.end();
+    resolve(seconds);
+   };
+   const cancel=()=>{finish();try{source?.stop();element?.pause()}catch{}};
+   const stale=()=>ended||gen!==generation;
+   const start=dur=>{
+    launched=true;clearTimeout(timer);
+    timer=setTimeout(cancel,Math.max(8000,1000*((dur||60)+2)));
+    if(voice&&duckHook){duck=true;duckHook.start()}
+   };
+   if(voice){active?.();active=cancel;pendingStops.add(cancel)}
+   timer=setTimeout(cancel,5500);
+   const fallback=()=>{
+     if(stale()){finish();return}
+     try{
+       element=new Audio(url);element.volume=Math.min(1,volume*(voice?VOICE_GAIN:SFX_GAIN));
+       element.onended=()=>finish(element.duration||1);element.onerror=()=>finish();
+       element.onplaying=()=>{if(!launched&&!ended)start(element.duration)};
+       element.play()?.catch(()=>finish());
+     }catch{finish()}
+   };
+   (async()=>{
+    const c=getCtx();if(!c)return fallback();
+    if(c.state!=='running')await c.resume();
+    if(stale()){cancel();return}
+    const buf=buffers.get(url)||await preload(url);
+    if(stale()){cancel();return}
+    if(!buf)return fallback();
+    source=c.createBufferSource();source.buffer=buf;source.connect(voice?voiceGain:sfxGain);
+    source.onended=()=>finish(buf.duration);source.start(0);start(buf.duration);
+   })().catch(fallback)
+ });
 }
-
-// Play on the shared voice channel, replacing whatever voice is sounding: rapid
-// counts ("one… two… three…") and pack-reveal names replace rather than overlap,
-// and — because it's the SAME currentVoiceSrc the queue uses — a queued line and
-// an exclusive line can never sound together either. Returns the clip duration.
-export function playExclusive(url) {
-  if (useWebAudio) {
-    const c = getCtx();
-    if (c) {
-      const go = async () => {
-        let buf = buffers.get(url);
-        if (buf === undefined) buf = await preload(url);
-        if (!buf) { playFallback(url); return 0; }
-        stopCurrentVoice();
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        src.connect(voiceGain || master || c.destination); // playExclusive is always voice (counts, pack names)
-        src.onended = () => { if (currentVoiceSrc === src) currentVoiceSrc = null; };
-        src.start(0);
-        currentVoiceSrc = src;
-        duckFor(url, buf.duration);
-        return buf.duration;
-      };
-      if (c.state !== 'running') return c.resume().then(go, () => { playFallback(url); return 0; });
-      return go();
-    }
-  }
-  playFallback(url);
-  return Promise.resolve(0);
+export function play(url){return isVoiceUrl(url)?playExclusive(url):sound(url,false,generation)}
+export function playExclusive(url){clearVoice();return speak(url,0)}
+export function speak(url,after=.18){return speakSequence([url],0,after)}
+export function speakSequence(urls,between=.12,after=.18){
+ const gen=generation;
+ const job=chain.then(async()=>{
+   let dur=0;
+   for(let i=0;i<urls.length&&gen===generation;i++){
+    const length=await sound(urls[i],true,gen);
+    if(gen!==generation)return 0;
+    if(!length)return 0;
+    dur+=length;
+    const gap=i===urls.length-1?after:between;
+    if(gap)await wait(gap*1000)
+   }
+   return dur;
+ });
+ chain=job.catch(()=>0);return chain;
 }
-
-// ---- The single VOICE queue (audio-first: two voice lines NEVER overlap) ----
-// Every spoken line goes through here: each waits for the previous to finish +
-// a calm beat, so Dada is never talking over himself. SFX (play) stay immediate
-// and parallel; counting (playExclusive) deliberately replaces. clearVoice()
-// drops anything pending (called on scene change) so voice can't bleed forward.
-const vq = [];          // { url, gap, resolve }
-let vBusy = false;
-let vGen = 0;
-// The inter-line "calm beat" wait, made abortable: on a scene change we must not
-// let a long line's trailing gap keep the queue busy and stall the NEXT scene's
-// first prompt (the mutex in play() still cuts any line still sounding).
-let gapTimer = null, gapResolve = null;
-function abortGap() { if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; } if (gapResolve) { const r = gapResolve; gapResolve = null; r(); } }
-function waitGap(ms) { return new Promise((resolve) => { gapResolve = resolve; gapTimer = setTimeout(() => { gapTimer = null; gapResolve = null; resolve(); }, ms); }); }
-export function clearVoice() { vGen += 1; abortGap(); vq.splice(0).forEach((it) => it.resolve(0)); }
-export function speak(url, after = 0.6) {
-  return new Promise((resolve) => { vq.push({ url, gap: after, resolve }); pumpVoice(); });
-}
-export function speakSequence(urls, between = 0.12, after = 0.6) {
-  if (!urls || !urls.length) return Promise.resolve(0);
-  let last = Promise.resolve(0);
-  urls.forEach((u, i) => { const isLast = i === urls.length - 1; last = new Promise((resolve) => vq.push({ url: u, gap: isLast ? after : between, resolve })); });
-  pumpVoice();
-  return last;
-}
-async function pumpVoice() {
-  if (vBusy) return;
-  vBusy = true;
-  const myGen = vGen;
-  while (vq.length && myGen === vGen) {
-    const it = vq.shift();
-    const dur = (await play(it.url)) || 0;
-    if (myGen !== vGen) { it.resolve(dur); break; }
-    if (dur > 0 || it.gap > 0) await waitGap((dur + it.gap) * 1000); // abortable on scene change
-    it.resolve(dur);
-  }
-  vBusy = false;
-  // If clearVoice() bumped the generation mid-loop while a next-scene line was
-  // already queued, the loop exits on the stale gen — re-pump so that newer line
-  // isn't stranded (voice would otherwise go silent until the next scene change).
-  if (vq.length) pumpVoice();
-}
-
-// Back-compat: existing callers' voice sequences route through the one queue.
-export function playSequence(urls, gap = 0.12) { return speakSequence(urls, gap, 0.6); }
-
-let currentVoiceEl = null;
-function playFallback(url) {
-  let el = elements.get(url);
-  if (!el) { el = new Audio(url); elements.set(url, el); }
-  el.muted = muted;
-  el.volume = Math.max(0, Math.min(1, volume * (isVoiceUrl(url) ? VOICE_GAIN : SFX_GAIN))); // mirror the voice-over-SFX balance
-  if (isVoiceUrl(url)) { // mirror the WebAudio voice mutex on the <audio> fallback path
-    if (currentVoiceEl && currentVoiceEl !== el) { try { currentVoiceEl.pause(); } catch (_) {} }
-    currentVoiceEl = el;
-  }
-  try {
-    el.currentTime = 0;
-    const p = el.play();
-    if (p && p.catch) p.catch(() => {});
-    if (duckHook && isVoiceUrl(url)) {
-      let ended = false;
-      const done = () => { if (ended) return; ended = true; if (duckHook) duckHook.end(); };
-      duckHook.start();
-      el.addEventListener('ended', done, { once: true });
-      el.addEventListener('pause', done, { once: true });
-      setTimeout(done, 4000); // safety — never leave the bed ducked
-    }
-  } catch (_) {}
-}
-
-export function setVolume(v) {
-  volume = Math.max(0, Math.min(1, v));
-  if (master) master.gain.value = muted ? 0 : volume;
-}
-export function setMuted(m) {
-  muted = !!m;
-  if (master) master.gain.value = muted ? 0 : volume;
-}
-export const isMuted = () => muted;
-
-// Inert test hook — the live gain split (voice sits above SFX). No side effects.
-export function __gains() {
-  getCtx();
-  return { voice: voiceGain ? voiceGain.gain.value : null, sfx: sfxGain ? sfxGain.gain.value : null, master: master ? master.gain.value : null };
-}
+export function playSequence(urls,gap=.12){return speakSequence(urls,gap)}
+export function idle(){return chain}
+export function setVolume(v){volume=Math.max(0,Math.min(1,v));if(!volume)clearVoice();if(master)master.gain.value=muted?0:volume}
+export function setMuted(v){muted=!!v;if(muted)clearVoice();if(master)master.gain.value=muted?0:volume}
+export const isMuted=()=>muted||volume===0;
+export function __gains(){return {voice:voiceGain?.gain.value,sfx:sfxGain?.gain.value,master:master?.gain.value}}

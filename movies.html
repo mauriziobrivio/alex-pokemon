@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caracas &amp; storybooks · Alex’s Academy</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;font:600 17px/1.35 ui-rounded,'Avenir Next',system-ui,sans-serif;color:#fff9eb;background:#101e37}
+body{margin:0;background:radial-gradient(ellipse at 86% 0,#23566c,transparent 58%),linear-gradient(145deg,#172e51,#101e37);min-height:100vh;min-height:100dvh}
+main{width:min(1120px,100%);margin:auto;padding:max(20px,env(safe-area-inset-top)) 4% max(24px,env(safe-area-inset-bottom))}
+header,footer,.shelf,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4.2vw,45px);line-height:1.04;letter-spacing:-.04em}
+h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.035em;margin:20px 0 11px}
+small{display:block;color:#9be7da;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+a,button{font:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation;color:inherit;background:#173454;border:2px solid #8bb9ca;border-radius:22px;min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:10px 19px;white-space:nowrap}
+a:focus-visible,button:focus-visible{outline:4px solid #ffca53;outline-offset:3px}
+.shelf{margin-top:22px;align-items:stretch}
+.hero,.books button{border:3px solid #fff9e6;background:#fff9e6;color:#172e51;box-shadow:0 5px #cba372,0 12px 24px #09142770;overflow:hidden;padding:0}
+.hero{display:grid;grid-template-columns:52% 1fr;gap:0;white-space:normal;width:100%;text-align:left}
+.hero img{height:clamp(155px,26vh,270px);width:100%;object-fit:cover;border-radius:19px 6px 6px 19px}
+.hero>span{padding:10px 8%}
+.hero b{font-size:clamp(22px,3.8vw,42px);line-height:1;letter-spacing:-.04em}
+.hero small{color:#256659;letter-spacing:.08em}
+.hero em{display:table;background:#ffca53;border-radius:14px;padding:10px 17px;font-style:normal;margin-top:12px}
+.books{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.books button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;white-space:normal;border-radius:18px;text-align:left}
+.books img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:15px 15px 5px 5px}
+.books span{display:block;padding:9px 5% 0;line-height:1.2;font-size:clamp(16px,1.9vw,22px);font-weight:800}
+.books i{font-style:normal;font-size:14px;color:#405675;padding:5px 5% 10px}
+#choose p{font-size:15px;color:#c1d9e7;margin:23px 0 2px}
+#view{height:100vh;height:100dvh;background:#0a182e;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#view h2{margin:0;font-size:clamp(18px,2.7vw,27px);text-align:center;line-height:1.12}
+#art,#movie{display:block;min-width:0;width:100%;height:100%;min-height:0;object-fit:contain}
+#status{font-size:clamp(14px,2.2vw,20px);color:#abeee2;min-width:62px;text-align:right}
+#next{background:#ffcb54;border-color:#ffc550;color:#193352;min-width:105px}#repeat{background:#b4eddf;border-color:#b4eddf;color:#193352}
+button:disabled{opacity:.42}
+#warning{margin:auto;min-height:0;font-size:15px}
+@media (max-width:820px){.books{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:620px){.books{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}a,button{font-size:15px;padding:9px 11px}.hero>span{padding:9px}.hero em{font-size:14px;padding:8px 10px}#view header,#view footer{gap:6px}#next{min-width:76px}#warning{position:absolute;background:#152039;bottom:80px}}
+</style></head>
+<body>
+<main id="choose"><header><div><small>Alex’s Academy</small><h1>Story time</h1></div><a href="./?trial=family">‹ Try a journey</a></header>
+<div class="shelf"><button type="button" class="hero" id="caracas"><img src="assets/screens/trip-car1.webp" alt=""><span><small>Animated film · 45 sec</small><b>Caracas with<br>Lelo &amp; Lela</b><em>▶ Watch film</em></span></button></div>
+<h2>Narrated storybooks</h2>
+<div id="books" class="books"></div>
+<p>Read along, replay a page or watch Caracas. Alex’s game and packs stay just as he left them.</p></main>
+<section id="view" hidden aria-label="Story player">
+<header><button type="button" id="back">‹ Stories</button><h2 id="title" tabindex="-1"></h2><span id="status" aria-live="polite"></span></header>
+<video id="movie" controls playsinline preload="none" poster="assets/screens/trip-car1.webp" hidden></video>
+<img id="art" alt="" hidden>
+<footer id="turn"><button id="prev" type="button">‹ Back</button><button type="button" id="repeat">↻ Listen again</button><button type="button" id="next">Next ›</button></footer>
+</section>
+<div id="warning" role="status" hidden></div>
+<audio id="voice" preload="none"></audio>
+<script type="application/json" id="pages">{"snow-01":{"image":"assets/screens/trip-snow1.webp","voice":["audio/dada/trip-snow1.mp3"]},"snow-02":{"image":"assets/screens/trip-snow5.webp","voice":["audio/dada/trip-snow5.mp3"]},"snow-03":{"image":"assets/screens/trip-snow6.webp","voice":["audio/dada/trip-snow6.mp3"]},"snow-04":{"image":"assets/screens/trip-snow7.webp","voice":["audio/dada/trip-snow7.mp3"]},"snow-05":{"image":"assets/screens/trip-snow8.webp","voice":["audio/dada/trip-snow8.mp3"]},"snow-06":{"image":"assets/screens/trip-snow2.webp","voice":["audio/dada/trip-snow2.mp3"]},"snow-07":{"image":"assets/screens/trip-snow9.webp","voice":["audio/dada/trip-snow9.mp3"]},"snow-08":{"image":"assets/screens/trip-snow10.webp","voice":["audio/dada/trip-snow10.mp3"]},"snow-09":{"image":"assets/screens/trip-snow11.webp","voice":["audio/dada/trip-snow11.mp3"]},"snow-10":{"image":"assets/screens/trip-snow3.webp","voice":["audio/dada/trip-snow3.mp3"]},"snow-11":{"image":"assets/screens/trip-snow4.webp","voice":["audio/dada/trip-snow4.mp3"]},"sea-01":{"image":"assets/screens/trip-sea1.webp","voice":["audio/dada/trip-sea1.mp3"]},"sea-02":{"image":"assets/screens/trip-sea5.webp","voice":["audio/dada/trip-sea5.mp3"]},"sea-03":{"image":"assets/screens/trip-sea2.webp","voice":["audio/dada/trip-sea2.mp3","audio/dada/trip-mama-pool.mp3"]},"sea-04":{"image":"assets/screens/trip-sea6.webp","voice":["audio/dada/trip-sea6.mp3"]},"sea-05":{"image":"assets/screens/trip-sea7.webp","voice":["audio/dada/trip-sea7.mp3"]},"sea-06":{"image":"assets/screens/trip-sea8.webp","voice":["audio/dada/trip-sea8.mp3"]},"sea-07":{"image":"assets/screens/trip-sea9.webp","voice":["audio/dada/trip-sea9.mp3"]},"sea-08":{"image":"assets/screens/trip-sea10.webp","voice":["audio/dada/trip-sea10.mp3"]},"sea-09":{"image":"assets/screens/trip-sea11.webp","voice":["audio/dada/trip-sea11.mp3"]},"sea-10":{"image":"assets/screens/trip-sea3.webp","voice":["audio/dada/trip-sea3.mp3"]},"sea-11":{"image":"assets/screens/trip-sea4.webp","voice":["audio/dada/trip-sea4.mp3","audio/dada/trip-mama-song.mp3"]},"savedada-01":{"image":"assets/screens/scene-saving-dada-opening.png","voice":["audio/dada/dada-call.mp3"]},"savedada-02":{"image":"assets/screens/scene-savedada-beat-meadow.png","voice":["audio/dada/dada-beat-meadow.mp3"]},"savedada-03":{"image":"assets/screens/scene-savedada-beat-forest.png","voice":["audio/dada/dada-beat-forest.mp3"]},"savedada-04":{"image":"assets/screens/scene-savedada-beat-beach.png","voice":["audio/dada/dada-beat-beach.mp3"]},"savedada-05":{"image":"assets/screens/scene-savedada-beat-mountain.png","voice":["audio/dada/dada-beat-mountain.mp3"]},"savedada-06":{"image":"assets/screens/scene-savedada-beat-desert.png","voice":["audio/dada/dada-beat-desert.mp3"]},"savedada-07":{"image":"assets/screens/scene-savedada-beat-grove.png","voice":["audio/dada/dada-beat-grove.mp3"]},"savedada-08":{"image":"assets/screens/scene-saving-dada-glimpse.webp","voice":["audio/dada/dada-glimpse.mp3"]},"savedada-09":{"image":"assets/screens/scene-savedada-beat-cave.png","voice":["audio/dada/dada-beat-cave.mp3"]},"savedada-10":{"image":"assets/screens/scene-savedada-beat-volcano.png","voice":["audio/dada/dada-beat-volcano.mp3"]},"savedada-11":{"image":"assets/screens/scene-savedada-beat-snowfield.png","voice":["audio/dada/dada-beat-snowfield.mp3"]},"savedada-12":{"image":"assets/screens/scene-saving-dada-reunion.png","voice":["audio/dada/dada-reunion.mp3"]},"savedada-13":{"image":"assets/screens/scene-saving-dada-ending.webp","voice":["audio/dada/dada-ending.mp3"]},"savemama-01":{"image":"assets/screens/scene-saving-mama-opening.webp","voice":["audio/dada/mama-opening.mp3","audio/dada/trip-kaitlin-trail.mp3"]},"savemama-02":{"image":"assets/screens/scene-savemama-beat-meadow.webp","voice":["audio/dada/mama-beat-meadow.mp3"]},"savemama-03":{"image":"assets/screens/scene-savemama-beat-forest.webp","voice":["audio/dada/mama-beat-forest.mp3"]},"savemama-04":{"image":"assets/screens/scene-savemama-beat-beach.webp","voice":["audio/dada/mama-beat-beach.mp3"]},"savemama-05":{"image":"assets/screens/scene-savemama-beat-mountain.webp","voice":["audio/dada/mama-beat-mountain.mp3"]},"savemama-06":{"image":"assets/screens/scene-savemama-beat-river.webp","voice":["audio/dada/mama-beat-river.mp3"]},"savemama-07":{"image":"assets/screens/scene-savemama-beat-desert.webp","voice":["audio/dada/mama-beat-desert.mp3"]},"savemama-08":{"image":"assets/screens/scene-savemama-beat-snowfield.webp","voice":["audio/dada/mama-beat-snowfield.mp3"]},"savemama-09":{"image":"assets/screens/scene-savemama-beat-volcano.webp","voice":["audio/dada/mama-beat-volcano.mp3"]},"savemama-10":{"image":"assets/screens/scene-saving-mama-glimpse.webp","voice":["audio/dada/mama-glimpse.mp3","audio/dada/trip-mama-wave.mp3"]},"savemama-11":{"image":"assets/screens/scene-savemama-beat-twilight.webp","voice":["audio/dada/mama-beat-twilight.mp3"]},"savemama-12":{"image":"assets/screens/scene-savemama-beat-bridge.webp","voice":["audio/dada/mama-beat-bridge.mp3"]},"savemama-13":{"image":"assets/screens/scene-saving-mama-reunion.webp","voice":["audio/dada/mama-reunion.mp3","audio/dada/trip-mama-hug.mp3"]},"savemama-14":{"image":"assets/screens/scene-saving-mama-ending.webp","voice":["audio/dada/mama-ending.mp3"]},"rainbow-01":{"image":"assets/screens/cover-rainbow.webp","voice":["audio/dada/story-intro.mp3","audio/dada/feather-found.mp3","audio/dada/story-more.mp3"]},"rainbow-02":{"image":"assets/screens/scene-finale-rainbow.png","voice":["audio/dada/story-finale.mp3"]},"wishstar-01":{"image":"assets/screens/cover-wishstar.webp","voice":["audio/dada/wish-intro.mp3","audio/dada/wish-star-found.mp3","audio/dada/wish-more.mp3"]},"wishstar-02":{"image":"assets/screens/scene-jirachi-finale.png","voice":["audio/dada/make-a-wish.mp3","audio/dada/jirachi-finale.mp3"]}}</script>
+<script src="reader.js"></script>
+</body></html>

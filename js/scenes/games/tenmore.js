@@ -48,12 +48,10 @@ export function renderTenMore(_params, ctx) {
     const opts = shuffle([target, ...distractors]);
     opts.forEach((v) => choicesRow.append(choiceBtn(v, 'number', (btn) => {
       if (busy) return;
-      if (v === target) { busy = true; win(root, ctx, { record: () => mastery.record(target, firstTry), next: round, say: () => audio.speak(clip.number(target)) }); }
+      if (v === target) { busy = true; win(root, ctx, { record: () => mastery.record(target,firstTry,3,'tenmore',opts.join('-')), next: round, say: () => audio.speak(clip.number(target)) }); }
       else { firstTry = false; wrongTap(btn, ctx, speak); } // errorless: dim that one, re-narrate
     })));
-    gateAnswers(choicesRow, ctx); // the numerals arrive a beat after the prompt
-
-    ctx.after(450, () => { if (myToken === token) speak(); });
+    gateAnswers(choicesRow,ctx,speak);
     const idle = () => ctx.after(8000, () => { if (myToken === token && !busy) { speak(); idle(); } });
     idle();
   }

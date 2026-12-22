@@ -1,3 +1,4 @@
+import {listen} from '../../attention.js';
 // The "Play & Learn" corner (Phase 8) — a calm home for standalone learning
 // games that GROWS over time (the new-games cadence). Add a game = one GAMES
 // entry + one scene module. Audio-first, tap-only, big targets; no scores/timers.
@@ -12,8 +13,10 @@ import { readyToRead } from './readit.js';
 // The corner grows by appending here (+ registering each scene in main.js).
 // A tile shows either a named UI icon (`icon`) or a mini motif row (`motifs`).
 const GAMES = [
+  { id:'bridge', name:'Lantern Bridge',icon:'star' },
+  { id:'sand', name:'Words in the sand',icon:'build-word' },
   { id: 'game-subitize', name: 'Quick Count', icon: 'game-subitize' },
-  { id: 'game-tenmore', name: 'Ten & More', icon: 'game-subitize' }, // teens as "ten and some more" (bespoke ic-game-tenmore.png optional later)
+  { id: 'game-tenmore', name: 'Ten & More', icon: 'train' }, // teens as "ten and some more" (bespoke ic-game-tenmore.png optional later)
   { id: 'game-whatnext', name: 'What Comes Next', icon: 'game-whatnext' },
   { id: 'game-soundmatch', name: 'Sound Match', icon: 'game-soundmatch' },
   { id: 'game-pattern', name: 'Pattern Play', // tile = a tiny ●★● pattern (bespoke ic-game-pattern.png optional later)
@@ -40,9 +43,11 @@ export function renderGames(_params, ctx) {
     const art = g.motifs
       ? el('span', { class: 'art ic game-card__icon game-card__pattern', 'aria-hidden': 'true' }, ...g.motifs.map((src) => stickerImg(src, 'game-card__patterncell')))
       : icon(g.icon, 'game-card__icon');
-    grid.append(el('button', { class: 'game-card' + (g.lead ? ' game-card--lead' : ''), type: 'button', 'aria-label': g.name,
-      onClick: () => { audio.play(sfx.pop()); ctx.go(g.id); } },
-      art, el('span', { class: 'game-card__name' }, g.name)));
+    const tile=el('button', { class: 'game-card' + (g.lead ? ' game-card--lead' : ''), type: 'button', 'aria-label': g.name,
+      onClick: () => { audio.play(sfx.pop()); ctx.go(g.id,{from:'games'}); } },
+      art, el('span', { class: 'game-card__name' }, g.name));
+    const guide={'bridge':()=>clip.line('bridge-sign-14'),'sand':()=>clip.line('sand-invite'),'game-readit':clip.canYouRead,'game-subitize':clip.gQuickCount,'game-whatnext':clip.gWhatNext,'game-tenmore':()=>clip.number(15),'game-soundmatch':clip.gSoundMatch,'game-pattern':clip.whatsNext,'game-mywords':clip.myWords,'game-stickers':clip.playLearnIntro};
+    listen(tile,guide[g.id]);grid.append(tile);
   });
 
   root.append(back, el('h1', { class: 'games__title' }, 'Play & Learn'), grid);

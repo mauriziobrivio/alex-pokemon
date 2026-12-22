@@ -12,22 +12,30 @@ import { sfx } from './sfx.js';
 
 // The ONE tunable: how long after a question appears its answers become tappable.
 // Snappy (Alex is impatient) but long enough a reflex tap can't beat the prompt.
-export const ANSWER_GATE_MS = 1000;
-
-// Gate an answer container: hidden + inert until the prompt is heard, then it pops
-// in and becomes tappable. Uses ctx.after, so it's epoch-safe (no-ops after a
-// scene change). An early tap simply does nothing — never a wrong answer, no sound.
-export function gateAnswers(container, ctx, ms = ANSWER_GATE_MS) {
-  if (!container) return;
-  container.classList.add('q-gate');
-  ctx.after(ms, () => container.classList.add('q-ready'));
+export function gateAnswers(container,ctx,play,showHelp){
+  const key=Symbol();container.gate=key;container.inert=true;
+  container.replayCue=()=>{audio.clearVoice();gateAnswers(container,ctx,play,showHelp)};
+  container.classList.remove('q-ready');container.classList.add('q-gate');
+  ctx.after(160,async()=>{
+    if(!container.isConnected||key!==container.gate)return;
+    let ok=0;
+    try{ok=await play()}catch{}
+    if(!ctx.alive()||!container.isConnected||key!==container.gate)return;
+    if(!ok||audio.isMuted())showHelp?.();
+    container.inert=false;container.classList.add('q-ready');
+  })
 }
-
-// A friendly "hear it again" button. `onReplay` re-speaks the CURRENT prompt
-// (close over the live question, e.g. () => challenge.speak()); it routes through
-// the voice queue (the mutex), so the replay never overlaps another line. A soft
-// SFX gives the tap feedback.
 export function replayButton(onReplay, className = '') {
   return el('button', { class: `btn replay-btn ${className}`.trim(), type: 'button', 'aria-label': 'Hear it again',
-    onClick: () => { audio.play(sfx.pop()); if (onReplay) onReplay(); } }, icon('replay'));
+    onClick: (e) => { audio.play(sfx.pop()); if(onReplay){const gate=e.currentTarget.closest('.scene')?.querySelector('.q-gate:not(.q-ready)');if(gate?.replayCue){gate.replayCue();return}audio.clearVoice();onReplay()} } }, icon('replay'));
+}
+
+// A short tap starts the game. Hold to hear the activity without navigating.
+export function listen(node,cue){
+ let hear=false,timer;
+ const stop=()=>clearTimeout(timer);
+ node.addEventListener('pointerdown',()=>{stop();hear=false;timer=setTimeout(()=>{if(node.isConnected){hear=true;audio.playExclusive(cue())}},550)});
+ for(const event of ['pointerup','pointercancel','pointerleave'])node.addEventListener(event,stop);
+ node.addEventListener('contextmenu',e=>e.preventDefault());
+ node.addEventListener('click',e=>{if(hear){hear=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 }

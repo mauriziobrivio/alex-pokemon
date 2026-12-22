@@ -43,21 +43,18 @@ export function wrongTap(btn, ctx, reprompt) {
   btn.disabled = true;
   btn.classList.add('is-wrong', 'is-dimmed');
   btn.addEventListener('animationend', () => btn.classList.remove('is-wrong'), { once: true });
-  if (reprompt) ctx.after(550, () => { if (ctx.alive()) reprompt(); });
+  const area=btn.closest('.game');
+  const turn=area?.turn;
+  if(reprompt)ctx.after(550,()=>{if(btn.isConnected&&area?.turn===turn)reprompt()});
 }
 
 // Win: celebrate + record (Leitner) + advance. Audio-first: speak the answer
 // readout (`say` returns its play promise), THEN a beat, THEN praise — never two
 // voices at once. Praise is OCCASIONAL (~half the time) so it stays special.
-export function win(root, ctx, { record, next, say } = {}) {
-  if (record) record();
-  const c = centerOf(root, root);
-  sparkleBurst(root, c.x, c.y, 18);
-  confetti(root);
-  Promise.resolve(say ? say() : 0).then((dur) => {
-    ctx.after(Math.round(((Number(dur) || 0.5) + 0.3) * 1000), () => {
-      if (ctx.alive() && Math.random() < 0.5) audio.speak(clip.praise(rnd(PRAISE_COUNT)));
-    });
-  });
-  ctx.after(1600, () => { if (ctx.alive() && next) next(); });
+export async function win(root,ctx,{record,next,say}={}){
+  const turn=root.turn=Symbol();record?.();
+  const c=centerOf(root,root);sparkleBurst(root,c.x,c.y,18);confetti(root);
+  audio.clearVoice();if(say)await say();
+  if(!ctx.alive()||root.turn!==turn)return;
+  ctx.after(650,()=>{if(root.turn===turn)next?.()})
 }

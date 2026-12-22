@@ -1,3 +1,8 @@
+import {attack} from '../action.js';
+import {reactPose} from '../partners.js';
+import {award,packs} from '../rewards.js';
+import {observe} from '../learning.js';
+import {soundKey} from '../data.js';
 // The Battle stage — gentle, turn-based, ALWAYS a win. Alex picks his Pokémon and
 // faces a wild one; each correct answer lands a bouncy hit until the wild one
 // happily faints. His Pokémon has no HP and no enemy attack — it can never lose
@@ -22,7 +27,7 @@ import { gateAnswers, replayButton } from '../attention.js';
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, ctx) {
+export function renderBattle({ friend, story, zone, arc, quest, tier, foeType, team }, ctx) {
   const root = el('div', { class: 'scene battle', style: { backgroundImage: "url('assets/screens/bg-lab.png')" } });
   const storyArc = arc || 'rainbow'; // which Story arc this chapter belongs to (token + return)
   const questTeam = (team && team.length ? team : (getStarterId() ? [getStarterId()] : [])).filter(Boolean); // the 3 he brings (Story Quest)
@@ -115,8 +120,11 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
     superEff = !!(buddy && battle.isSuperEffective(buddy.types, wild.types)); // a good type pick → bigger hits
     saidSuper = false;
     renderStage();
-    ctx.after(500, () => { if (myToken === token) audio.playSequence([clip.battleStart(), clip.name(wild.id)]); }); // audio-first: announce the wild
-    ctx.after(1700, () => { if (myToken === token) nextTurn(); });
+    ctx.after(300,async()=>{
+      if(myToken!==token)return;
+      await audio.playSequence([clip.battleStart(),clip.name(wild.id)]);
+      if(myToken===token&&ctx.alive())nextTurn();
+    });
   }
 
   // ---------- Quest: "Who will you send?" (type-strategy, errorless) ----------
@@ -237,6 +245,8 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
     clearTimeout(idleTimer);
     battle.recordQuestion(q, firstTry);
     audio.play(sfx.whoosh());
+    reactPose(buddyEl,buddyId,'strike');
+    attack(stage,buddyId,buddyEl,wildEl,430);
     buddyEl.classList.add('is-attacking');
     ctx.after(260, () => {
       buddyEl.classList.remove('is-attacking');
@@ -279,8 +289,7 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
       if (n === q.answer) onHit(q, firstTry, false);
       else { firstTry = false; loseHeart(btn, speak, myToken); } // a wrong answer costs a heart
     }
-    gateAnswers(row, ctx); // tappable a beat after the prompt
-    ctx.after(350, () => { if (myToken === token) speak(); });
+    gateAnswers(row,ctx,speak,()=>{q.help=true;firstTry=false;row.querySelectorAll('button').forEach(b=>{if(b.textContent===String(q.target??q.answer))b.classList.add('trace')})});
     scheduleIdle(speak, myToken);
   }
 
@@ -314,8 +323,7 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
         }
       }
     }
-    gateAnswers(row, ctx); // tappable a beat after the prompt
-    ctx.after(350, () => { if (myToken === token) speak(); });
+    gateAnswers(row,ctx,speak,()=>{q.help=true;firstTry=false;row.querySelectorAll('button').forEach(b=>{if(b.textContent===String(q.target??q.answer))b.classList.add('trace')})});
     scheduleIdle(speak, myToken);
   }
 
@@ -335,11 +343,14 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
     const tileRow = el('div', { class: 'tile-row' });
     let nextIndex = 0, firstTry = true, locked = false;
 
-    const speakNext = () => { if (nextIndex < slots.length) audio.speak(clip.phoneme(slots[nextIndex].dataset.want)); };
+    const speakNext = () => { if (nextIndex < slots.length) audio.speak(clip.phoneme(soundKey(q.word,slots[nextIndex].dataset.want))); };
     currentSpeak = speakNext; // "hear it again" replays the current sound to tap
     function activateSlot() {
       slots.forEach((s, i) => s.classList.toggle('is-active', i === nextIndex));
-      if (nextIndex < slots.length) { const want = slots[nextIndex].dataset.want; ctx.after(300, () => { if (myToken === token) audio.speak(clip.phoneme(want)); }); scheduleIdle(speakNext, myToken); }
+      if(nextIndex<slots.length){const want=slots[nextIndex].dataset.want;
+        gateAnswers(tileRow,ctx,()=>audio.speak(clip.phoneme(soundKey(q.word,want)),0),()=>{slots[nextIndex].textContent=want});
+        scheduleIdle(speakNext,myToken);
+      }
     }
     function renderTiles() {
       clear(tileRow);
@@ -352,10 +363,11 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
       if (locked || busy) return;
       clearTimeout(idleTimer);
       const want = slots[nextIndex].dataset.want;
+      observe('guided',want,ch===want,true,q.word);
       if (ch === want) {
         audio.play(sfx.pop());
         slots[nextIndex].textContent = ch; slots[nextIndex].classList.add('is-filled');
-        audio.speak(clip.phoneme(ch));
+        audio.speak(clip.phoneme(soundKey(q.word,ch)));
         tiles[idx] = null; renderTiles();
         nextIndex += 1;
         chargeFill.style.width = `${(nextIndex / slots.length) * 100}%`;
@@ -366,14 +378,14 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
         audio.play(sfx.soft());
         tile.classList.add('is-wrong');
         tile.addEventListener('animationend', () => tile.classList.remove('is-wrong'), { once: true });
-        ctx.after(450, () => { if (!locked && myToken === token) audio.speak(clip.phoneme(want)); });
+        ctx.after(450, () => { if (!locked && myToken === token && slots[nextIndex]?.dataset.want===want) audio.speak(clip.phoneme(soundKey(q.word,want))); });
         scheduleIdle(speakNext, myToken);
       }
     }
     async function finishBlend() {
       clearTimeout(idleTimer);
       slots.forEach((s) => s.classList.remove('is-active'));
-      await audio.playSequence(letters.map((ch) => clip.phoneme(ch)), 0.14);
+      await audio.playSequence(letters.map((ch) => clip.phoneme(soundKey(q.word,ch))), 0.14);
       if (!ctx.alive() || myToken !== token) return;
       await audio.speak(clip.word(q.word));
       if (!ctx.alive() || myToken !== token) return;
@@ -382,8 +394,8 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
 
     renderTiles();
     tray.append(slotRow, tileRow);
-    gateAnswers(tileRow, ctx); // the sound tiles arrive a beat after "Charge it up!"
-    ctx.after(400, () => { if (myToken === token) { audio.speak(clip.chargeUp()); ctx.after(900, activateSlot); } });
+    tileRow.inert=true; // the sound tiles arrive a beat after "Charge it up!"
+    audio.speak(clip.chargeUp()).then(()=>{if(ctx.alive()&&myToken===token)activateSlot()});
   }
 
   // ---------- Win (earned now — Battle 2.0) ----------
@@ -392,6 +404,7 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
     clearTimeout(idleTimer);
     clearBattleLosses(); // a win resets the anti-spiral floor immediately
     clear(tray);
+    reactPose(buddyEl,buddyId,'cheer');
     if (wildEl) wildEl.classList.add('is-fainted');
     audio.speak(clip.fainted());
     const c = wildEl ? centerOf(wildEl, root) : { x: 0, y: 0 };
@@ -400,6 +413,7 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
       if (!ctx.alive()) return;
       confetti(root);
       addBond(buddyId, battle.BATTLE_BOND);
+      if(!story)award('win-'+packs().wins);else earn(storyArc,zone);
       audio.speak(clip.youWin());
       if (canEvolve(buddyId)) {
         triggerEvolution(root, ctx, buddyId, (evolvedId) => { buddyId = evolvedId; showWinCard(true); });
@@ -417,10 +431,11 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
     const tokenCta = ctaForArc(storyArc); // arc-aware (brief 026 Part D) — no arc shows another's wording
     const actions = story
       ? el('div', { class: 'win__actions' },
-          el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); overlay.remove(); earn(storyArc, zone); ctx.go('story', { earned: zone, arc: storyArc }); } }, tokenCta))
+          el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); overlay.remove(); ctx.go('story', { earned: zone, arc: storyArc }); } }, tokenCta))
       : el('div', { class: 'win__actions' },
           el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); overlay.remove(); startBattle(); } }, 'Play again!'),
           el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => { audio.play(sfx.pop()); ctx.go('home'); } }, 'Home'));
+    if(!story)actions.prepend(el('button',{class:'sunbtn',onClick:()=>ctx.go('friends',{from:'home'})},'Open pack'));
     overlay.append(el('div', { class: 'win__card' },
       el('div', { class: 'win__badge' }, 'You win!'),
       sprite,
@@ -435,6 +450,7 @@ export function renderBattle({ story, zone, arc, quest, tier, foeType, team }, c
   // buddy picker as always.
   if (quest) startBattle();
   else if (story) { buddyId = getStarterId(); startBattle(); }
+  else if(friend&&getPokedex()[friend]) {buddyId=friend;startBattle()}
   else showBuddyPicker();
   return root;
 }

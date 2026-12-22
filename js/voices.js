@@ -11,6 +11,7 @@ const url = (file) => `audio/${ACTIVE_VOICE}/${file}`;
 
 // Resolvers (parametric clips) + fixed lines. All speech goes through these.
 export const clip = {
+  line: key => url(key+'.mp3'),
   greeting: () => url('greeting.mp3'),               // "Hi Alex!"
   homeWelcome: () => url('home-welcome.mp3'),         // "Ready to catch some Pokémon, Alex?"
   starterIntro: () => url('starter-intro.mp3'),       // "Choose your very first Pokémon!"

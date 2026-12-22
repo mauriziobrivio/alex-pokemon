@@ -1,3 +1,4 @@
+import {sequence} from '../../data.js';
 // "My Words" (Phase 9) — a calm wall of every CVC word Alex has built in Train.
 // Tap a word → Dada blends it again (/s/ /a/ /t/ — "sat!") with a sparkle. A
 // review and a quiet celebration of his growing reading: no scores, no timers,
@@ -45,7 +46,7 @@ export function renderMyWords(_params, ctx) {
     card.classList.add('is-blending');
     audio.play(sfx.pop());
     // segment each sound fully, then blend the whole word (duration-aware queue)
-    await audio.playSequence(word.split('').map((ch) => clip.phoneme(ch)), 0.14);
+    if(!['this','then'].includes(word))await audio.playSequence(sequence(word).map((ch) => clip.phoneme(ch)), 0.14);
     if (ctx.alive()) await audio.speak(clip.word(word));
     if (ctx.alive()) { const c = centerOf(card, root); sparkleBurst(root, c.x, c.y, 14); }
     card.classList.remove('is-blending');

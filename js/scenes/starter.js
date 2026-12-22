@@ -1,3 +1,4 @@
+import {reactPose} from '../partners.js';
 // The starter moment (first launch only): Dada gifts Alex his first Pokémon.
 // Preview-then-confirm — tapping a ball just previews; only "Choose [name]!"
 // commits. No mis-tap can lock him in. Full juice on confirm.
@@ -29,7 +30,7 @@ export function renderStarter(_params, ctx) {
     const p = pokemonById(id);
     const ball = el('button', { class: 'pokeball-btn', type: 'button', 'aria-label': p.name,
       onClick: () => previewPick(id, ball) },
-      el('div', { class: 'pokeball', 'aria-hidden': 'true' }));
+      spriteImg(p));
     balls.append(ball);
   });
 
@@ -38,12 +39,13 @@ export function renderStarter(_params, ctx) {
     selectedId = id;
     const p = pokemonById(id);
     audio.play(sfx.pop());
-    audio.speak(clip.name(id));
+    audio.playExclusive(clip.name(id));
     [...balls.children].forEach((b) => b.classList.toggle('is-selected', b === ball));
     clear(preview);
     const s = spriteImg(p);
     s.classList.add('pop-in');
     preview.append(s);
+    ctx.after(320,()=>{if(!done&&s===preview.firstChild)reactPose(s,id)});
     name.textContent = p.name;
     confirmBtn.textContent = `Choose ${p.name}!`;
     confirmBtn.style.visibility = 'visible';
@@ -63,12 +65,11 @@ export function renderStarter(_params, ctx) {
     confetti(root);
     const c = centerOf(preview, root);
     sparkleBurst(root, c.x, c.y, 22);
-    preview.firstChild && preview.firstChild.classList.add('celebrate');
-    audio.playSequence([clip.name(selectedId), clip.greatChoice()]);
-    ctx.after(2000, () => ctx.go('story')); // into the Rainbow Adventure (free-play is one tap away there)
+    reactPose(preview.firstChild,selectedId,'cheer');
+    audio.clearVoice();audio.playSequence([clip.name(selectedId),clip.greatChoice()]).then(()=>{if(ctx.alive())ctx.after(250,()=>ctx.go('story'))}); // into the Rainbow Adventure (free-play is one tap away there)
   });
 
-  ctx.after(450, () => audio.speak(clip.starterIntro()));
+  ctx.after(450, () => {if(!selectedId)audio.speak(clip.starterIntro())});
 
   stage.append(title, preview, name, balls, confirmBtn);
   root.append(stage);

@@ -1,3 +1,8 @@
+import {renderTrips} from './scenes/trips.js';
+import {rehearsal,tripTrial} from './storage.js';
+import {renderFriends} from './scenes/friends.js';
+import {renderBridge} from './scenes/bridge.js';
+import {renderSand} from './scenes/sand.js';
 // Entry point: audio unlock on the splash, a tiny scene router with a lifecycle,
 // and SW registration.
 //
@@ -31,7 +36,7 @@ import { renderRoom } from './scenes/room.js';
 import { renderTenMore } from './scenes/games/tenmore.js';
 
 const app = document.getElementById('app');
-const scenes = {
+const scenes = { trips:renderTrips, friends:renderFriends, bridge:renderBridge, sand:renderSand,
   starter: renderStarter, story: renderStory, home: renderHome, worldmap: renderWorldmap, catch: renderCatch,
   pokedex: renderPokedex, train: renderTrain, battle: renderBattle,
   games: renderGames, 'game-subitize': renderSubitize, 'game-whatnext': renderWhatNext, 'game-soundmatch': renderSoundMatch,
@@ -46,8 +51,10 @@ function go(name, params = {}) {
   if (!render) return;
   const myEpoch = ++epoch; // anything from the previous scene is now stale
   audio.clearVoice();      // drop the leaving scene's pending voice so it can't bleed forward
+  let onMount;
   const ctx = {
-    go,
+    onMount: fn=>{onMount=fn},
+    go:(n,p)=>{if(myEpoch===epoch)go(n,p)},
     alive: () => myEpoch === epoch,
     after: (ms, fn) => setTimeout(() => { if (myEpoch === epoch) fn(); }, ms),
   };
@@ -60,6 +67,7 @@ function go(name, params = {}) {
     else { child.classList.add('scene-leave'); setTimeout(() => child.remove(), 320); }
   });
   app.append(node);
+  onMount?.();
   node.classList.add('scene-enter');
   requestAnimationFrame(() => node.classList.add('scene-enter-active'));
 }
@@ -74,6 +82,11 @@ function boot() {
   audio.preloadAll([clip.greeting(), ...SFX_URLS]).catch(() => {});
 
   const splash = document.getElementById('splash');
+  if(rehearsal){
+    splash.querySelector('.splash__label').textContent=tripTrial?'Practice · Tap to Play':'Lantern Bridge · Practice';
+    const end=document.createElement('button');end.className='exit-test';end.textContent='Exit practice';
+    end.onclick=()=>location.assign(location.pathname);document.body.append(end);
+  }
   let entered = false;
   const enter = () => {
     if (entered) return;
@@ -82,9 +95,9 @@ function boot() {
     music.unlock(); // in-gesture: build the music graph + register the duck hook (iOS unlock)
     // The Story journey is the new front door; first-timers choose a starter first.
     const landing = getStarterId() ? 'story' : 'starter';
-    go(landing);                                  // clears the (empty) queue
+    go(tripTrial?'trips':landing,rehearsal?{arc:'savemama'}:{});                                  // clears the (empty) queue
     if (landing === 'starter') audio.speak(clip.greeting()); // Story owns its own warm welcome
-    warmCache(); // populate the SW cache so names/words/sprites work offline later
+
   };
   splash.addEventListener('pointerup', enter);
   splash.addEventListener('keydown', (e) => {
@@ -92,30 +105,11 @@ function boot() {
   });
 }
 
-// Background warm-fetch (gentle concurrency) of long-tail assets the SW doesn't
-// precache: all 493 name clips, the 72 word clips, and the Gen-1 sprites. On
-// first online launch this fills the SW cache so names, the build-a-word blend,
-// and Gen-1 art work offline. The ~100 Gen-2 sprites are deliberately NOT
-// bulk-warmed (~34 MB) — they lazily runtime-cache on first encounter, keeping
-// the offline budget in check (brief 008). Cached items hit no network.
-function warmCache() {
-  setTimeout(() => {
-    const urls = [
-      ...ROSTER.map((p) => clip.name(p.id)),
-      ...CVC_WORDS.map((w) => clip.word(w)),
-      ...ROSTER.filter((p) => p.id <= 151).map((p) => p.sprite),
-    ];
-    let i = 0;
-    const pump = () => { if (i >= urls.length) return; const u = urls[i++]; fetch(u).catch(() => {}).finally(pump); };
-    for (let k = 0; k < 4; k++) pump();
-  }, 3500);
-}
-
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').catch((err) => console.warn('[sw] registration failed', err));
+    navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'}).catch((err) => console.warn('[sw] registration failed', err));
   });
 }

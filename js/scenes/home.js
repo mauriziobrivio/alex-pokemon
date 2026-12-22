@@ -1,3 +1,5 @@
+import {tools,read} from '../storage.js';
+import {rewardLabel} from './friends.js';
 // Home base (bg-lab): Dada greets Alex by name, Mama and his companion are here,
 // the four destinations, and a GENTLE optional quest + sticker collection. A
 // grown-up settings panel hides behind a press-and-hold gear.
@@ -24,7 +26,7 @@ export function renderHome(_params, ctx) {
     charImg('assets/characters/mama/mama-greeting.png', 'char char--mama'),
     charImg('assets/characters/dada/dada-greeting.png', 'char char--dada', 'Professor Dada'),
   );
-  const starter = pokemonById(getStarterId());
+  const starter = pokemonById(read('companion',getStarterId()));
   if (starter) {
     const comp = spriteImg(starter);
     comp.classList.add('home__companion');
@@ -61,6 +63,7 @@ export function renderHome(_params, ctx) {
 
   // If a quest finished during play, take it now (rolls a fresh one) so the
   // banner below advertises the NEW invitation, not the just-completed one.
+  playLearn.append(el('button',{class:'btn btn--big btn--train',onClick:()=>ctx.go('friends',{from:'home'})},icon('star','btn__icon'),rewardLabel()));
   const completed = quests.takeCompleted();
 
   // Gentle quest — an invitation, tap to hear it or just ignore it. No pressure.
@@ -189,6 +192,7 @@ function buildGearAndPanel(root) {
       resetBtn,
       el('button', { class: 'btn', type: 'button', onClick: () => panel.remove() }, 'Done'),
     );
+    tools(card);
     panel.append(card);
     panel.addEventListener('click', (e) => { if (e.target === panel) panel.remove(); });
     root.append(panel);
