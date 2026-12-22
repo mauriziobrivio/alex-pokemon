@@ -1,3 +1,4 @@
+import {renderLiteracy} from './scenes/literacy.js';
 import {renderTrips} from './scenes/trips.js';
 import {rehearsal,tripTrial} from './storage.js';
 import {renderFriends} from './scenes/friends.js';
@@ -36,7 +37,7 @@ import { renderRoom } from './scenes/room.js';
 import { renderTenMore } from './scenes/games/tenmore.js';
 
 const app = document.getElementById('app');
-const scenes = { trips:renderTrips, friends:renderFriends, bridge:renderBridge, sand:renderSand,
+const scenes = { literacy:renderLiteracy, trips:renderTrips, friends:renderFriends, bridge:renderBridge, sand:renderSand,
   starter: renderStarter, story: renderStory, home: renderHome, worldmap: renderWorldmap, catch: renderCatch,
   pokedex: renderPokedex, train: renderTrain, battle: renderBattle,
   games: renderGames, 'game-subitize': renderSubitize, 'game-whatnext': renderWhatNext, 'game-soundmatch': renderSoundMatch,
@@ -106,4 +107,5 @@ function boot() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
+
 

@@ -104,16 +104,18 @@ export function library(ctx){
  paint();choose();return root;
 }
 const groups={
- root:['Training',['numbers','Numbers','123'],['sounds','Letters','Aa'],['games','Play','battle']],
- numbers:['Numbers',['math','Add & subtract','+ −'],['count','Counting','game-subitize'],['game-whatnext','What’s next?','game-whatnext']],
+ root:['Training',['reading','Reading','Aa'],['numbers','Numbers','123'],['games','Play','battle']],
+ numbers:['Numbers',['math','Plus & minus','+ −'],['count','Counting','game-subitize'],['game-whatnext','What’s next?','game-whatnext']],
  count:['Counting',['game-subitize','Quick count','game-subitize'],['game-tenmore','Ten & more','train'],['bridge','Lantern Bridge','star']],
- sounds:['Letters',['game-soundmatch','Sounds','game-soundmatch'],['sand','Sand words','build-word'],['words','Words','train']],
- words:['Words',['train','Build & feed','train'],['game-mywords','My words','build-word']],
+ reading:['Reading',['letters','Letters','Aa'],['phonics','Sounds','sound'],['words','Words','build-word']],
+ letters:['Letters',['lit-match','Big & little','Aa'],['lit-sound','Find the sound','sound'],['game-soundmatch','Sound match','game-soundmatch']],
+ phonics:['Sounds',['lit-first','First sound','sound'],['lit-last','Last sound','sound'],['lit-build','Build a word','build-word']],
+ words:['Words',['lit-read','Find the word','Aa'],['lit-sentence','Read together','build-word'],['game-mywords','My words','train']],
  games:['Play',['worldmap','Catch','catch'],['battle','Battle','battle'],['creative','Create','stickers']],
  creative:['Create',['room','Decorate','pokedex'],['game-stickers','Stickers','stickers'],['game-pattern','Patterns','games']],
- math:['Number play',['plus','Add','+'],['minus','Subtract','−']]
+ math:['Number play',['plus','Plus','+'],['minus','Minus','−']]
 };
-const parents={numbers:'root',count:'numbers',math:'numbers',sounds:'root',words:'sounds',games:'root',creative:'games'};
+const parents={numbers:'root',count:'numbers',math:'numbers',reading:'root',letters:'reading',phonics:'reading',words:'reading',games:'root',creative:'games'};
 let lastGroup='root',limit=10;
 export function training(params,ctx){
  music.play('home');
@@ -138,21 +140,22 @@ export function training(params,ctx){
  }
  lastGroup=group;
  const [name,...items]=groups[group];
- if(group==='words'&&readyToRead())items.unshift(['game-readit','Read it','build-word']);
+ if(group==='words'&&readyToRead())items.push(['game-readit','Read it yourself','build-word']);
  const back=()=>parents[group]?ctx.go('games',{group:parents[group]}):ctx.go('home');
  const list=el('div',{class:'activity-row'});
  items.forEach(([id,label,img],i)=>{
     function start(){
       if(groups[id])ctx.go('games',{group:id});
+      else if(id.startsWith('lit-'))ctx.go('literacy',{mode:id.slice(4)});
       else if(group==='math')ctx.go('trips',{mode:'practice',op:id,range:limit});
       else ctx.go(id,{from:'games'});
     }
-    const symbol=['123','Aa','+','−','+ −'].includes(img)?span('big-type',img):icon(img);
+    const symbol=['123','Aa','+','−','+ −','sound'].includes(img)?span('big-type',img==='sound'?'♪':img):icon(img);
     const button=key(label,start,'activity paint-'+i,span('activity-img',symbol),span('activity-label',label));
     const cues={plus:()=>clip.line('trip-plus'),minus:()=>clip.line('trip-minus'),
       'game-subitize':clip.gQuickCount,'game-soundmatch':clip.gSoundMatch,'game-whatnext':clip.gWhatNext,
       train:clip.letsBuild,words:clip.letsBuild,numbers:()=>clip.line('trip-practice'),
-      math:()=>clip.line('trip-practice'),sounds:clip.gSoundMatch,battle:clip.battleStart,games:clip.playLearnIntro,
+      math:()=>clip.line('trip-practice'),reading:clip.playLearnIntro,letters:clip.whichSays,phonics:clip.gSoundMatch,battle:clip.battleStart,games:clip.playLearnIntro,
       count:clip.gQuickCount,sand:()=>clip.line('sand-invite')};
     if(cues[id])listen(button,cues[id]);
     list.append(button);
@@ -168,3 +171,4 @@ export function training(params,ctx){
  }
  speak();return root;
 }
+

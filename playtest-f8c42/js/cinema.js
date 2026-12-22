@@ -123,34 +123,57 @@ const shots={
  "assets/screens/scene-saving-mama-reunion.webp": "savemama-13",
  "assets/screens/scene-saving-mama-ending.webp": "savemama-14"
 };
+export const CHAPTER_SECONDS=20;
+// Cutscenes use a gentle twenty-second camera move and drifting light. Existing
+// approved video shots play first, then the original artwork carries the beat.
+// A still image is never presented as newly generated character animation.
 export function storyMotion(frame,ctx,painting,classes='story-motion',delay=0){
  const key=shots[painting]||painting;
- if(!reviewed.has(key)||prefersReducedMotion())return null;
- const v=el('video',{class:classes,'aria-hidden':'true',muted:true,playsInline:true,preload:'auto'});
- if(typeof v.play!=='function')return null;
- v.defaultMuted=true;v.muted=true;
- v.setAttribute('playsinline','');
- v.setAttribute('webkit-playsinline','');
- v.disablePictureInPicture=true;
- let live=true;
- const off=()=>v.classList.remove('moving');
- function stop(){
-   if(!live)return;
-   live=false;off();v.pause();v.removeAttribute('src');v.load();v.remove();
+ const art=frame.querySelector('img');
+ let timer=0,live=true,v=null;
+ const sparks=el('div',{class:'cinematic-dust','aria-hidden':'true'},...Array.from({length:9},(_,i)=>el('i',{style:{left:(8+i*10)+'%',top:(18+(i*29)%65)+'%',animationDelay:(-i*.7)+'s'}})));
+ const clock=el('div',{class:'cinematic-clock','aria-hidden':'true'},el('i'));
+ frame.classList.add('cinematic-frame');frame.append(sparks,clock);
+ if(reviewed.has(key)&&!prefersReducedMotion()){
+   v=el('video',{class:classes,'aria-hidden':'true',muted:true,playsInline:true,preload:'auto'});
+   v.defaultMuted=true;v.muted=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+   v.addEventListener('playing',()=>{if(live&&ctx.alive())v.classList.add('moving')});
+   v.addEventListener('ended',()=>v.classList.remove('moving'));
+   v.addEventListener('error',()=>{v.classList.remove('moving');v.pause()});
+   v.src='video/'+key+'.mp4';frame.insertBefore(v,sparks);
  }
  function restart(){
    if(!live||!ctx.alive())return;
-   try{v.currentTime=0;v.play()?.catch(off)}catch{off()}
+   clearTimeout(timer);frame.classList.remove('cinematic-playing','cinematic-complete');void frame.offsetWidth;
+   frame.classList.add('cinematic-playing');
+   if(v&&!prefersReducedMotion()){try{v.currentTime=0;v.play()?.catch(()=>v.classList.remove('moving'))}catch{}}
+   timer=setTimeout(()=>{if(!live)return;frame.classList.remove('cinematic-playing');frame.classList.add('cinematic-complete');v?.pause();v?.classList.remove('moving')},CHAPTER_SECONDS*1000);
  }
- v.addEventListener('playing',()=>{if(live&&ctx.alive())v.classList.add('moving')});
- v.addEventListener('ended',off);
- v.addEventListener('error',stop);
- frame.append(v);
- v.src='video/'+key+'.mp4';
- if(delay)ctx.after(delay,()=>{if(!v.classList.contains('moving'))restart()});else restart();
+ function stop(){if(!live)return;live=false;clearTimeout(timer);frame.classList.remove('cinematic-playing','cinematic-complete');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}sparks.remove();clock.remove()}
+ if(delay)ctx.after(delay,restart);else restart();
  return {restart,stop};
 }
 
+// A chapter is separate from the complete movie. All adventures can use this
+// without a new video asset and the original full movies remain untouched.
+export function showChapter(root,ctx,{id,index,poster,title,lines=[],finish=()=>{}}){
+ if(root.classList.contains('in-cinema'))return;
+ const still=prefersReducedMotion();
+ let open=true,run=0,motion=null;
+ const prior=document.activeElement,hidden=[...root.children].map(n=>[n,!!n.inert]);
+ const frame=el('div',{class:'chapter-picture'},el('img',{src:poster,alt:title,draggable:false}));
+ const close=()=>{if(!open)return;open=false;run++;motion?.stop();audio.clearVoice();layer.remove();root.classList.remove('in-cinema');hidden.forEach(([n,was])=>n.inert=was);if(!ctx.alive())return;prior?.focus?.({preventScroll:true});finish(true)};
+ const play=()=>{if(!open||!ctx.alive())return;const token=++run;audio.clearVoice();motion?.restart();audio.speakSequence(lines);ctx.after(CHAPTER_SECONDS*1000,()=>{if(open&&token===run)close()})};
+ const skip=el('button',{class:'sunbtn film-go',type:'button',onClick:close},'Skip ›');
+ const replay=el('button',{class:'sunbtn film-back',type:'button',onClick:play},'↶ Replay');
+ const bar=el('div',{class:'chapter-bar'},el('h2',{},title),el('div',{class:'chapter-actions'},replay,skip));
+ const layer=el('section',{role:'dialog','aria-modal':'true','aria-label':title,class:'chapter-cinema'},frame,bar);
+ hidden.forEach(([n])=>n.inert=true);root.classList.add('in-cinema');root.append(layer);
+ layer.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ const key=id==='car'?'caracas':id;
+ motion=storyMotion(frame,ctx,Number.isInteger(index)?key+'-'+String(index+1).padStart(2,'0'):poster,'story-motion chapter-video');
+ play();
+}
 // A newly earned feather or star flies from its real map location into
 // the progress meter. The marker count and the grant stay in story.js.
 export function bankToken(root,arcId,zone,progress,ctx,marker){
@@ -171,3 +194,4 @@ export function bankToken(root,arcId,zone,progress,ctx,marker){
  trail.animate(keys,{duration:1550,fill:'forwards'});
  ctx.after(1560,()=>trail.remove());
 }
+

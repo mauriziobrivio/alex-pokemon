@@ -1,5 +1,6 @@
+import {literacyPlan} from './literacy.js';
 import {library,forward} from '../club.js';
-import {posterFor as coverFor,storyMotion,showFilm,bankToken,hasFilm} from '../cinema.js';
+import {posterFor as coverFor,storyMotion,showFilm,showChapter,bankToken,hasFilm} from '../cinema.js';
 
 import {read,write} from '../storage.js';
 
@@ -119,7 +120,7 @@ const ARC_VIEW = {
     type: 'quest',
     // Beat art + narration (per-zone for this arc). `beatArt` is the FALLBACK cast
     // shown only when the bespoke full-bleed image is absent.
-    beatImg: (s) => `assets/screens/scene-savedada-beat-${s}.png`,
+    beatImg: (s) => s==='ocean'?'assets/screens/scene-saving-dada-reunion.png':`assets/screens/scene-savedada-beat-${s}.png`,
     beatClip: (s) => clip.beat(s),
     beatArt: (zone) => {
       const a = [{ src: 'assets/characters/mama/mama-cheering.png', cls: 'cutscene__char--mama' },
@@ -245,7 +246,7 @@ function renderJourney(arcId, params, ctx) {
     const questHere = chap && !story.hasEarned(arcId, z.id);
     ctx.after(380, () => {
       if (!ctx.alive()) return;
-      if (questHere) startChapter(z.id, chap.kind);
+      if (questHere) showChapter(root,ctx,{id:arcId,poster:z.background||coverFor(arcId),title:(arcId==='rainbow'?'Rainbow feather · ':'Wish star · ')+z.name,lines:[clip.zone(z.id),clip.suggest(z.id)],finish:()=>startChapter(z.id,chap.kind)});
       else ctx.go('catch', { zoneId: z.id, from: 'story', arc: arcId });
     });
   }
@@ -282,7 +283,7 @@ function renderJourney(arcId, params, ctx) {
         root.append(intro);
         playing=storyMotion(intro,ctx,arcId+'-01');
         audio.speak(v.clips.intro());
-        ctx.after(5500,close);
+        ctx.after(20000,close);
       });
     } else if (next) {
       ctx.after(500, () => audio.speak(clip.suggest(next)));
@@ -332,7 +333,7 @@ function showFinale(arcId, root, ctx) {
     charImg(v.finaleArt, 'finale__bg'),
     stage, reveal);
   root.append(overlay);
-  storyMotion(overlay,ctx,arcId+'-02','story-motion finale-film');
+  const finaleMotion=storyMotion(overlay,ctx,arcId+'-02','story-motion finale-film');
   requestAnimationFrame(() => overlay.classList.add('is-arriving'));
 
   audio.play(sfx.catch());
@@ -351,7 +352,7 @@ function showFinale(arcId, root, ctx) {
     reveal.append(
       v.progress(arcId),
       el('div', { class: 'finale__title' }, friend ? `${friend.name} came to say hello!` : 'A beautiful friend has come!'),
-      el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); overlay.remove(); ctx.go('story', { arc: arcId }); } }, 'Yay!'), // → the completed journey, where "Play it again!" awaits
+      el('button', { class: 'btn btn--big', type: 'button', onClick: () => { audio.play(sfx.pop()); finaleMotion?.stop();overlay.remove(); ctx.go('story', { arc: arcId }); } }, 'Yay!'), // → the completed journey, where "Play it again!" awaits
     );
   };
 
@@ -491,6 +492,7 @@ function renderQuest(arcId, params, ctx) {
   function startMission(m) {
     if(arcId==='savemama'&&m.zone==='bridge'){ctx.go('bridge',{story:true});return}
     const common = { story: true, zone: m.zone, arc: arcId };
+    if(literacyPlan[arcId]?.[m.zone]){ctx.go('literacy',{...common,word:m.word});return}
     if (m.kind === 'build-word') ctx.go('train', { ...common, kind: 'build-word' });
     else if (m.kind === 'count') ctx.go('train', { ...common, kind: 'count', teens: !!m.teens });
     else if (m.kind === 'battle') ctx.go('battle', { ...common, quest: true, tier: m.tier || 1, foeType: m.foeType || null, team: story.getTeam(arcId) });
@@ -536,6 +538,7 @@ function renderQuest(arcId, params, ctx) {
   // branch's real flavour (mountain/river) lives only in its beat art + narration.
   function startBranch(m, br) {
     const common = { story: true, zone: m.zone, arc: arcId }; // m.zone === 'fork'
+    if(literacyPlan[arcId]?.[m.zone]){ctx.go('literacy',{...common,word:br.word});return}
     if (br.kind === 'build-word') ctx.go('train', { ...common, kind: 'build-word' });
     else if (br.kind === 'count') ctx.go('train', { ...common, kind: 'count', teens: !!br.teens });
     else if (br.kind === 'battle') ctx.go('battle', { ...common, quest: true, tier: m.tier || 1, foeType: br.foeType || null, team: story.getTeam(arcId) });
@@ -739,3 +742,4 @@ function showEnding(arcId, root, ctx) {
   const c = ARC_VIEW[arcId].cut.ending;
   cutscene(root, ctx, { cls: 'cutscene--ending', bg: c.bg, art: c.art, title: c.title, lines: [c.line], cta: c.cta, onDone: () => {story.markFinaleSeen(arcId);ctx.go('story',{arc:arcId})} });
 }
+

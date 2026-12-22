@@ -1,6 +1,6 @@
 import {throwGame} from '../throw.js';
 import {forward,key} from '../club.js';
-import {showFilm,programs,hasFilm} from '../cinema.js';
+import {showFilm,showChapter,programs,hasFilm} from '../cinema.js';
 import {attack,trainer,mapWalk,landmark} from '../action.js';
 import {deck as deckFor,spots,discover,grantStop,reconcile} from '../discoveries.js';
 import {reactPose,atmosphere} from '../partners.js';
@@ -58,7 +58,7 @@ export function renderTrips(params={},ctx){
  });
  const movieButton=()=>btn('movie-door',programs[id][0]+' movie',()=>playMovie(id),'▶  Movie');
  function shortFilm(index,finish){
-   const start=()=>showFilm(root,ctx,{id,index,poster:artPath(id,index),title:a.pages[index][1],finish});
+   const start=()=>showChapter(root,ctx,{id,index,poster:artPath(id,index),title:a.pages[index][1],lines:sceneLines(id+a.pages[index][0]),finish});
    if(ctx.onMount)ctx.onMount(start);else start();
  }
  const packButton=()=>btn('earned-pack','Open pack',()=>ctx.go('friends',{from:'trips',returnTrip:id,drill:practice?{mode:'practice',op:params.op,range:params.range}:null}),icon('star'),packs().hand.length?'Finish pack':'Open pack · '+packs().waiting);
@@ -241,7 +241,7 @@ export function renderTrips(params={},ctx){
      if(!shown)replay();
    };
    if(hasFilm(id))actions.append(movieButton());
-   if(hasFilm(id,10))shortFilm(10,reveal);else reveal(false);
+   shortFilm(10,reveal);
    return root;
  }
  const level=stages.includes(params.range)&&params.range<=unlocked()?params.range:10;
@@ -259,7 +259,7 @@ export function renderTrips(params={},ctx){
  const photo=charImg(art,'trip-painting',title);
  const friend=btn('field-pal','Hear '+pokemonById(buddy).name,()=>{if(!done)speakName(buddy,friend)},guest(buddy));
  const visitor=btn('field-visitor','Hear '+wild.name,()=>{if(!done)speakName(pid,visitor)},guest(pid));
- const storyTitle=el('h2',{},a?(stop+1)+' / 10  ·  '+title:minus?'Subtract':'Add');
+ const storyTitle=el('h2',{},a?(stop+1)+' / 10  ·  '+title:minus?'Minus':'Add');
  const body=el('div',{class:'sum-board'});
  const output=el('span',{class:'sum-output'},'?');
  const equation=el('div',{class:'sum-line'},el('span',{},String(start)),el('b',{},minus?'−':'+'),el('span',{},String(delta)),el('b',{},'='),output);
@@ -288,14 +288,13 @@ export function renderTrips(params={},ctx){
  }
  // Give a scene its own moment. It never has to finish speaking before
  // the player can move on. Once the equation appears it is always live.
- const film=!!a&&hasFilm(id,stop);
+ const film=!!a;
  if(a&&round===0&&!params.quiz){
    const startQuiz=()=>go({id,view:'play',quiz:true});
    const story=el('div',{class:'postcard'},photo,storyTitle,forward('Play',startQuiz));
    main.append(story);atmosphere(story,id);
    const tell=()=>narrate(...sceneLines(id+painting));
-   if(film)shortFilm(stop,shown=>{if(shown)startQuiz();else tell()});
-   else tell();
+   shortFilm(stop,()=>startQuiz());
    return root;
  }
  atmosphere(stage,id);
@@ -310,7 +309,7 @@ export function renderTrips(params={},ctx){
     picks.append(b);return b;
  });
  if(film&&!prefersReducedMotion()){
-    const movie=key('Replay scene',()=>showFilm(root,ctx,{id,index:stop,title,poster:art,finish:()=>{if(!done)replay()}}),'replay-scene','▶');
+    const movie=key('Replay scene',()=>showChapter(root,ctx,{id,index:stop,title,poster:art,lines:sceneLines(id+painting),finish:()=>{if(!done)replay()}}),'replay-scene','▶');
     stage.append(movie);
  }
  body.append(equation,picks,guide,controls);
@@ -365,3 +364,4 @@ export function renderTrips(params={},ctx){
  narrate(...eqVoice());
  return root;
 }
+
