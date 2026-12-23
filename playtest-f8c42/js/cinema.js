@@ -35,24 +35,32 @@ export function hasFilm(id,index,branch){
 export const posterFor=id=>'assets/screens/'+programs[id][1];
 // The milestone files physically stop before the ending. A native seek on an
 // iPad must not reveal a rescue that has not happened yet.
-export const rewardStops=id=>[2,['car','savemama'].includes(id)?7:6,10];
+const carStops=[0,2,4,6,8,10];
+const carChapter=part=>'playtest-f8c42/video/car66/'+part+'.mp4';
+export const rewardStops=id=>id==='car'?carStops:[2,id==='savemama'?7:6,10];
 export function rewardPart(id,n){
- const [first,mid,last]=rewardStops(id);
- return n>=last?3:n>=mid?2:n>=first?1:0;
+ return rewardStops(id).filter(stop=>n>=stop).length;
 }
-export function milestone(root,ctx,id,n,finish,lap=0){
+// Record only a movie cue. Never advance gameplay. A trip back through a
+// previous memory cannot undo a more recent cue or suppress the next one.
+export function markCue(id,n,lap=0){
  const key='seenFilm.'+id;
- const part=rewardPart(id,n);
  const [seenLap,seenStop]=String(read(key,'')||'').split('-');
- if(!part||!rewardStops(id).includes(n)||(String(lap)===seenLap&&Number(seenStop)>=n)||prefersReducedMotion())return false;
- // Remember only inside this practice session. Review is always optional.
+ if(!rewardStops(id).includes(n)||Number(seenLap)>lap||(String(lap)===seenLap&&Number(seenStop)>=n))return false;
  write(key,lap+'-'+n);
- showFilm(root,ctx,{id,part,finish});
  return true;
 }
-export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[id][0],finish=()=>{},startGame,branch,part=3}){
+export function milestone(root,ctx,id,n,finish,lap=0){
+ if(root.classList.contains('in-cinema')||prefersReducedMotion()||!markCue(id,n,lap))return false;
+ showFilm(root,ctx,{id,part:rewardPart(id,n),finish});
+ return true;
+}
+export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[id][0],finish=()=>{},startGame,branch,part,short=false}){
  const movie=index==null;
- const src=movie&&[1,2].includes(part)?'playtest-f8c42/video/rewards65/'+id+'-'+part+'.mp4':filmSource(id,index,branch);
+ const car=movie&&id==='car'&&!short;
+ const playlist=car&&part==null;
+ let scene=part??1;
+ const src=car?carChapter(scene):movie&&[1,2].includes(part)?'playtest-f8c42/video/rewards65/'+id+'-'+part+'.mp4':filmSource(id,index,branch);
  if(!src){finish(false);return}
  if(root.classList.contains('in-cinema'))return;
  if(!movie&&prefersReducedMotion()){finish(false);return}
@@ -78,6 +86,8 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
  const toggle=el('button',{class:'club-key round-key film-toggle',type:'button','aria-label':'Pause movie',onClick:pauseOrPlay},'Ⅱ');
  const replay=el('button',{type:'button',class:'club-key round-key feature-replay','aria-label':'Replay movie',onClick:restart},'↶');
  const bar=el('div',{class:'cinema-bar'},back,toggle,info,go);
+ const reel=car?el('span',{class:'car-reel','aria-hidden':'true'},...carStops.map(()=>el('i'))):null;
+ if(reel)bar.append(reel);
  const layer=el('section',{role:'dialog','aria-modal':'true','aria-label':title,class:'caracas-screen player65'+(movie?' feature':'')},video,bar);
  const background=[...root.children].map(node=>[node,!!node.inert]);
  background.forEach(([node])=>{node.inert=true});
@@ -100,19 +110,43 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
    toggle.setAttribute('aria-label',paused?'Play movie':'Pause movie');
    toggle.textContent=paused?'▶':'Ⅱ';
  }
+ let request=0;
  function play(){
    if(!active||failed)return;
    audio.clearVoice();go.classList.remove('show-guide');
-   try{video.play()?.catch(blocked)}catch{blocked()}
+   const turn=++request;
+   try{video.play()?.catch(()=>{if(turn===request)blocked()})}catch{blocked()}
  }
  function pauseOrPlay(){
    if(!active||failed)return;
    if(ended){restart();return}
-   if(video.paused)play();else{video.pause();controls(true)}
+   if(video.paused)play();else{request++;video.pause();controls(true)}
+ }
+ function label(){
+   if(!active||failed||!movie)return;
+   if(car){
+     info.textContent=title+'  ·  '+scene+' / 6  ·  '+(playlist?'3:00':'0:30');
+     [...reel.children].forEach((tick,i)=>{
+       tick.classList.toggle('past',i<scene-1);
+       tick.classList.toggle('current',i===scene-1);
+     });
+   }else if(Number.isFinite(video.duration)){
+     const n=Math.round(video.duration);
+     info.textContent=title+'  ·  '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+   }
+ }
+ // Keep the iPad's original user-activated media element through all six
+ // chapters. Its controls, audio settings and exit stay in place between cuts.
+ function switchScene(next){
+   scene=next;started=false;
+   video.removeAttribute('poster');
+   video.src=carChapter(scene);
+   label();play();
  }
  function restart(){
    if(!active||failed)return;
    ended=false;toggle.hidden=false;replay.remove();layer.classList.remove('film-finished');
+   if(playlist){switchScene(1);return}
    try{video.currentTime=0}catch{}
    play();
  }
@@ -122,21 +156,21 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
    controls(true);info.textContent='Tap ▶ to watch';
  }
  layer.addEventListener('keydown',e=>{if(e.key==='Escape')close(!movie&&id!=='snow')});
- video.addEventListener('loadedmetadata',()=>{
-   if(!active||!movie||!Number.isFinite(video.duration))return;
-   const n=Math.round(video.duration);
-   info.textContent=title+'  ·  '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
- });
+ video.addEventListener('loadedmetadata',label);
  video.addEventListener('click',pauseOrPlay);
  video.addEventListener('playing',()=>{
    if(!active||failed)return;
-   started=true;ended=false;controls(false);toggle.hidden=false;
+   started=true;ended=false;controls(false);toggle.hidden=false;label();
    replay.remove();layer.classList.remove('film-finished');
  });
- video.addEventListener('pause',()=>{if(active&&!ended)controls(true)});
+ video.addEventListener('pause',()=>{if(active&&!ended&&video.paused)controls(true)});
  video.addEventListener('ended',()=>{
    if(!active||ended||failed)return;
    if(!movie){close(true);return}
+   if(playlist){
+     if(!started)return;
+     if(scene<carStops.length){switchScene(scene+1);return}
+   }
    ended=true;toggle.hidden=true;layer.classList.add('film-finished');
    bar.insertBefore(replay,info);pointArrow(go);go.focus?.({preventScroll:true});
  });
@@ -146,6 +180,7 @@ export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[
    failed=true;toggle.hidden=true;info.textContent='Film unavailable. Try the adventure.';
    pointArrow(go);
  });
+ if(car)label();
  video.src=src;play();
  ctx.after(0,()=>{if(active)go.focus?.({preventScroll:true})});
  if(!movie)ctx.after(3200,()=>{if(!started)close(false)});

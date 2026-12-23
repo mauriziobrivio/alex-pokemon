@@ -3,7 +3,7 @@
 import {el, charImg, icon, spriteImg} from './ui.js';
 import {pokemonById} from './data.js';
 import {read,write,tripTrial} from './storage.js';
-import {programs,posterFor,showFilm,hasFilm,showChapter,savedadaEndingPoster,hasAnimatedChapter} from './cinema.js';
+import {programs,posterFor,showFilm,hasFilm,showChapter,savedadaEndingPoster,hasAnimatedChapter,markCue} from './cinema.js';
 import {adventures,journey,stages,unlocked} from './arithmetic.js';
 import {earnedCount,totalChapters} from './story.js';
 import {clip} from './voices.js';
@@ -64,7 +64,6 @@ const pilotScenes={
  snow:{key:'snow-01',index:0,poster:'assets/screens/trip-snow1.webp',title:'The lost bell',label:'Watch opening',lines:()=>[clip.line('trip-snow1')]},
  rainbow:{key:'rainbow-01',index:0,poster:'playtest-f8c42/video/rainbow-01.webp',title:'The rainbow feather',label:'Watch opening',lines:()=>[clip.storyIntro()],cue:()=>({at:8.2,url:clip.featherFound()})},
  wishstar:{key:'wishstar-01',index:0,poster:'playtest-f8c42/video/wishstar-01.webp',title:'Make a wish',label:'Watch opening',lines:()=>[clip.wishIntro()],cue:()=>({at:4.4,url:clip.makeAWish()})},
- car:{key:'caracas-04',index:3,poster:'assets/screens/trip-car2.webp',title:'Up El Ávila',label:'Watch cable car',lines:()=>[clip.line('trip-car2')]},
  sea:{key:'sea-01',index:0,poster:'assets/screens/trip-sea1.webp',title:'The singing shell',label:'Watch scene',lines:()=>[clip.line('trip-sea1')]}
 };
 // The book shelf and the first visit to the map share the same film and recording.
@@ -101,7 +100,12 @@ export function library(ctx){
        el('div',{class:'book-copy'},el('h2',{},title),go));
     const pilot=pilotScenes[id];
     if(pilot&&tripTrial&&hasAnimatedChapter(pilot.key))page.append(key(pilot.label,()=>watchScene(root,ctx,id),'book-film'+(hasFilm(id)?' book-film-secondary':''),span('film-play','▶'),pilot.label));
-    if(hasFilm(id))page.append(key('Watch movie',()=>showFilm(root,ctx,{id,startGame:start}),'book-film',span('film-play','▶'),'Watch movie'));
+    if(id==='car'){
+      const startGame=()=>{markCue(id,n,state.lap);start()};
+      const watch=short=>showFilm(root,ctx,{id,short,startGame});
+      page.append(key('Watch movie',()=>watch(false),'book-film car-feature',span('film-play','▶'),'Movie · 3:00'),
+        key('Watch short movie',()=>watch(true),'book-film book-film-secondary car-short',span('film-play','▶'),'Short · 0:45'));
+    }else if(hasFilm(id))page.append(key('Watch movie',()=>showFilm(root,ctx,{id,startGame:start}),'book-film',span('film-play','▶'),'Watch movie'));
     if(trip&&read('guest.'+id))page.append(key('See route',()=>ctx.go('trips',{id,view:'map'}),'book-map round-key',mark('map')));
     pages.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
     // A painting is also a play target, with no second confirmation screen.
@@ -149,7 +153,10 @@ export function training(params,ctx){
    const option=(name,fn)=>key(name,fn,'option',name);
    const panel=el('div',{class:'practice-panel'},el('p',{},'Practice only. Reload to start fresh.'),test,
      option('Family voices',()=>ctx.go('trips',{view:'family'})),
-     option('Caracas movie',()=>showFilm(root,ctx,{id:'car'})),
+     option('Caracas movie',()=>showFilm(root,ctx,{id:'car',startGame:()=>{
+       const s=journey('car');markCue('car',Math.floor(s.step/3),s.lap);
+       write('lastJourney','car');ctx.go('trips',{id:'car',view:'play'});
+     }})),
      option('Choose a starter',()=>ctx.go('starter')),
      option('Restart practice',()=>location.reload()));
    root.append(heading('Practice',()=>ctx.go('home'),speak,true),panel);return root;
