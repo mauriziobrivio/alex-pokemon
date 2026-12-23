@@ -1,7 +1,7 @@
 import {throwGame} from '../throw.js';
 import {forward,key} from '../club.js';
 import {arrowButton,cue65} from '../trail.js';
-import {showFilm,showChapter,programs,hasFilm,milestone,rewardPart,markCue} from '../cinema.js';
+import {showFilm,showChapter,programs,hasFilm,milestone,rewardPart} from '../cinema.js';
 import {attack,trainer,mapWalk,landmark} from '../action.js';
 import {deck as deckFor,spots,discover,grantStop,reconcile} from '../discoveries.js';
 import {reactPose,atmosphere} from '../partners.js';
@@ -57,15 +57,7 @@ export function renderTrips(params={},ctx){
  const playMovie=(key,branch)=>showFilm(root,ctx,{id:key,branch,
    startGame:!id?()=>adventures[key]?go({id:key}):ctx.go('story',{arc:key}):null
  });
- const movieButton=()=>btn('movie-door',programs[id][0]+' movie',()=>playMovie(id),id==='car'?'▶  Movie · 3:00':'▶  Movie');
- const shortButton=()=>btn('movie-door short-door','Watch short movie',()=>showFilm(root,ctx,{id,short:true}),'▶  0:45');
- const onMount=fn=>ctx.onMount?ctx.onMount(fn):fn();
- function replayCaracas(n,finish){
-   // A memory can also be the newest stop if Alex left via a friend or a map.
-   // Claim just the scene attached to this stop, including manual-only mode.
-   markCue('car',n,state.lap);
-   showFilm(root,ctx,{id:'car',part:rewardPart('car',n),finish});
- }
+ const movieButton=()=>btn('movie-door',programs[id][0]+' movie',()=>playMovie(id),'▶  Movie');
  function shortFilm(index,finish){
    const chapter=()=>showChapter(root,ctx,{id,index,poster:artPath(id,index),title:a.pages[index][1],lines:sceneLines(id+a.pages[index][0]),finish});
    // The newly earned movie is the first thing after Continue, even when
@@ -74,7 +66,7 @@ export function renderTrips(params={},ctx){
      const after=()=>index===10?finish(true):chapter();
      if(!milestone(root,ctx,id,index,after,state.lap))chapter();
    };
-   onMount(start);
+   if(ctx.onMount)ctx.onMount(start);else start();
  }
  const packButton=()=>btn('earned-pack','Open pack',()=>ctx.go('friends',{from:'trips',returnTrip:id,drill:practice?{mode:'practice',op:params.op,range:params.range}:null}),icon('star'),packs().hand.length?'Finish pack':'Open pack · '+packs().waiting);
  const smallStars=(n,total=3)=>el('span',{class:'trail-stars','aria-label':n+' of '+total},Array.from({length:total},(_,i)=>el('i',{class:i<n?'bright':''},'★')));
@@ -192,9 +184,8 @@ export function renderTrips(params={},ctx){
      commands.replaceChildren(routeGo);
      const part=rewardPart(id,index+1);
      if(part)commands.append(key('Watch earned movie',()=>{
-       if(id==='car'){replayCaracas(index+1);return}
        if(remember||!milestone(root,ctx,id,index+1,()=>{},lap))showFilm(root,ctx,{id,part});
-     },'earned-film',el('span',{},'▶'),id==='car'?' Scene '+part:' Movie'));
+     },'earned-film',el('span',{},'▶'),' Movie'));
      if(!remember)routeGo.classList.add('show-guide');
    }
    gain.replaceChildren(message,hint);gain.classList.add('scout-badge');
@@ -263,11 +254,7 @@ export function renderTrips(params={},ctx){
      if(!shown)replay();
    };
    if(hasFilm(id))actions.append(movieButton());
-   if(id==='car'){
-     actions.classList.add('car-choices');
-     actions.append(shortButton());
-     onMount(()=>{if(!milestone(root,ctx,id,10,()=>reveal(true),state.lap))reveal(true)});
-   }else shortFilm(10,reveal);
+   shortFilm(10,reveal);
    return root;
  }
  const level=stages.includes(params.range)&&params.range<=unlocked()?params.range:10;
@@ -315,7 +302,7 @@ export function renderTrips(params={},ctx){
  // Give a scene its own moment. It never has to finish speaking before
  // the player can move on. Once the equation appears it is always live.
  const film=!!a;
- if(a&&id!=='car'&&round===0&&!params.quiz){
+ if(a&&round===0&&!params.quiz){
    const startQuiz=()=>go({id,view:'play',quiz:true});
    const story=el('div',{class:'postcard'},photo,storyTitle,forward('Play',startQuiz));
    main.append(story);atmosphere(story,id);
@@ -334,9 +321,7 @@ export function renderTrips(params={},ctx){
     const b=btn('sum-answer',String(value),()=>verify(value,b),String(value));
     picks.append(b);return b;
  });
- if(id==='car'){
-    stage.append(key('Replay scene',()=>replayCaracas(stop,()=>{if(!done)replay()}),'replay-scene','▶'));
- }else if(film&&!prefersReducedMotion()){
+ if(film&&!prefersReducedMotion()){
     const movie=key('Replay scene',()=>showChapter(root,ctx,{id,index:stop,title,poster:art,lines:sceneLines(id+painting),finish:()=>{if(!done)replay()}}),'replay-scene','▶');
     stage.append(movie);
  }
@@ -389,12 +374,7 @@ export function renderTrips(params={},ctx){
    controls.replaceChildren(...(prize?[packButton()]:[]),next);
    narrate(number(total),speakKey('starwin'),...(prize?[speakKey('pack')]:higher?[speakKey('extra')]:[]));
  }
- // Caracas has one new film every two stops, including the opening. The
- // question is ready underneath and its voice waits for Alex to come back.
- const ask=()=>narrate(...eqVoice());
- if(id==='car'&&round===0&&!params.quiz){
-   onMount(()=>{if(!milestone(root,ctx,id,stop,ask,state.lap))ask()});
- }else ask();
+ narrate(...eqVoice());
  return root;
 }
 

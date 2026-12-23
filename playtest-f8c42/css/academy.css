@@ -527,22 +527,3 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
 @media(max-width:700px){.player65 .cinema-bar strong{display:none}.scene .club-key.road-go{gap:.15em}.visit-tools .visit-choice .visit-icon{--portrait:clamp(42px,12vw,64px)}}
 @media(max-width:520px){.player65 .road-label,.cutscene__caption .road-label,.chapter-actions .road-label{display:none}.player65 .cinema-bar .road-go{margin-left:auto}.scene .buddy-area.visit .visit-choice{padding:.4em;min-width:39vw}}
 @media(max-height:570px) and (orientation:landscape){.scene.buddies .buddy-top{position:absolute;right:3%;top:3%;width:auto;z-index:8}.scene.buddies.in-story-visit .buddy-top{position:absolute;top:4%}.buddy-area.visit{gap:8px}.buddy-area.visit .visit-choice{min-height:88px}.visit-tools .visit-choice .visit-icon{--portrait:46px}.buddy-area.visit .pet{height:27dvh;width:27dvh}.buddy-top .road-label{display:none}}
-
-/* The six marks on the player show where Alex is in the Caracas story. */
-.book-film.car-feature{background:#154969;border-color:#ffe48b}
-.book-film.car-short{background:#122c4bec}
-.player65 .cinema-bar:has(.car-reel){position:relative;padding-top:max(18px,2.4vh)}
-.car-reel{display:flex;position:absolute;inset:0 0 auto;gap:4px;padding:0 4px;pointer-events:none}
-.car-reel i{flex:1;background:#536783;height:clamp(5px,.7vmin,9px);border-radius:1em}
-.car-reel .past{background:#a5ddf3}
-.car-reel .current{background:linear-gradient(90deg,#ffbc32,#fff891);box-shadow:0 1px 5px #f4c7547d}
-.scene.expeditions .trip-buttons.car-choices .sunbtn{padding-inline:clamp(10px,1.3vw,16px);font-size:clamp(16px,2.2vmin,24px)}
-.scene.expeditions .trip-buttons.car-choices .short-door{background:var(--deep);color:#fff3be}
-@media(min-aspect-ratio:1/1) and (max-height:640px){
- .trip-end:has(.car-choices) .finale-land{width:min(65vw,56dvh);min-width:0}
- .trip-end:has(.car-choices) .car-choices{gap:9px}
-}
-@media(max-width:540px){
- .story-window:has(.book-map) .book-film:is(.car-feature,.car-short){padding-inline:.6em;gap:.22em}
-}
-.scene.in-cinema:has(.car-reel){overflow:hidden}
