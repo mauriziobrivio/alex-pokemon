@@ -123,9 +123,9 @@ const groups={
  root:['Training',['reading','Reading','Aa'],['numbers','Numbers','123'],['games','Play','battle']],
  numbers:['Numbers',['math','Plus & minus','+ −'],['count','Counting','game-subitize'],['game-whatnext','What’s next?','game-whatnext']],
  count:['Counting',['game-subitize','Quick count','game-subitize'],['game-tenmore','Ten & more','train'],['bridge','Lantern Bridge','star']],
- reading:['Reading',['letters','Letters','Aa'],['phonics','Sounds','sound'],['words','Words','build-word']],
+ reading:['Reading',['lit-hunt','Word hunt','catch'],['letters','Letters','Aa'],['phonics','Sounds','sound'],['words','Words','build-word']],
  letters:['Letters',['lit-match','Big & little','Aa'],['lit-sound','Find the sound','sound'],['game-soundmatch','Sound match','game-soundmatch']],
- phonics:['Sounds',['lit-first','First sound','sound'],['lit-last','Last sound','sound'],['lit-build','Build a word','build-word']],
+ phonics:['Sounds',['lit-first','First sound','start'],['lit-last','Last sound','end'],['lit-build','Build a word','build-word']],
  words:['Words',['lit-read','Find the word','Aa'],['lit-sentence','Read together','build-word'],['game-mywords','My words','train']],
  games:['Play',['worldmap','Catch','catch'],['battle','Battle','battle'],['creative','Create','stickers']],
  creative:['Create',['room','Decorate','pokedex'],['game-stickers','Stickers','stickers'],['game-pattern','Patterns','games']],
@@ -166,14 +166,18 @@ export function training(params,ctx){
       else if(group==='math')ctx.go('trips',{mode:'practice',op:id,range:limit});
       else ctx.go(id,{from:'games'});
     }
-    const symbol=['123','Aa','+','−','+ −','sound'].includes(img)?span('big-type',img==='sound'?'♪':img):icon(img);
+    const symbol=img==='start'||img==='end'
+      ? span('big-type ends',...[...'sat'].map((ch,j)=>span(j===(img==='start'?0:2)?'accent':'',ch)))
+      : ['123','Aa','+','−','+ −','sound'].includes(img)?span('big-type',img==='sound'?'♪':img):icon(img);
     const button=key(label,start,'activity paint-'+i,span('activity-img',symbol),span('activity-label',label));
     const cues={plus:()=>clip.line('trip-plus'),minus:()=>clip.line('trip-minus'),
       'game-subitize':clip.gQuickCount,'game-soundmatch':clip.gSoundMatch,'game-whatnext':clip.gWhatNext,
       train:clip.letsBuild,words:clip.letsBuild,numbers:()=>clip.line('trip-practice'),
       math:()=>clip.line('trip-practice'),reading:clip.playLearnIntro,letters:clip.whichSays,phonics:clip.gSoundMatch,battle:clip.battleStart,games:clip.playLearnIntro,
       count:clip.gQuickCount,sand:()=>clip.line('sand-invite')};
-    if(cues[id])listen(button,cues[id]);
+    const prompt={'lit-first':'first','lit-last':'last','lit-match':'match','lit-read':'word','lit-sentence':'word'}[id];
+    const cue=prompt?()=>'playtest-f8c42/audio/'+prompt+'.mp3':({'lit-build':clip.letsBuild,'lit-hunt':clip.letsBuild,'lit-sound':clip.whichSays,'game-mywords':clip.myWords}[id]||cues[id]);
+    if(cue)listen(button,cue);
     list.append(button);
  });
  root.append(heading(name,back,speak,group==='root'),list);

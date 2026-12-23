@@ -22,7 +22,7 @@ import { el, charImg, icon, spriteImg, prefersReducedMotion } from '../ui.js';
 import * as audio from '../audio.js';
 import { clip } from '../voices.js';
 import { sfx } from '../sfx.js';
-import { CVC_WORDS, ZONES, pokemonById, zoneById, zoneExists } from '../data.js';
+import { ZONES, pokemonById, zoneById, zoneExists } from '../data.js';
 import { recordCatch, getPokedex } from '../game.js';
 import { readyToRead } from './games/readit.js';
 import * as story from '../story.js';
@@ -484,7 +484,7 @@ function renderQuest(arcId, params, ctx) {
   function startMission(m) {
     if(arcId==='savemama'&&m.zone==='bridge'){ctx.go('bridge',{story:true});return}
     const common = { story: true, zone: m.zone, arc: arcId };
-    if(literacyPlan[arcId]?.[m.zone]){ctx.go('literacy',{...common,word:m.word});return}
+    if(literacyPlan[arcId]?.[m.zone]){ctx.go('literacy',{...common,word:m.word,catchAfter:m.kind==='catch'});return}
     if (m.kind === 'build-word') ctx.go('train', { ...common, kind: 'build-word' });
     else if (m.kind === 'count') ctx.go('train', { ...common, kind: 'count', teens: !!m.teens });
     else if (m.kind === 'battle') ctx.go('battle', { ...common, quest: true, tier: m.tier || 1, foeType: m.foeType || null, team: story.getTeam(arcId) });
@@ -607,8 +607,7 @@ function renderQuest(arcId, params, ctx) {
   function showBeat(zone) {
     const chap = story.chapterFor(arcId, zone);
     const branch = chap && chap.kind === 'fork' ? story.chosenBranch(arcId) : null;
-    const activityWord = CVC_WORDS.includes(params?.activityWord) ? params.activityWord : null;
-    const word = activityWord || (branch ? branch.word : story.wordFor(arcId, zone));
+    const word = branch ? branch.word : story.wordFor(arcId, zone);
     const slug = (branch ? branch.img : (chap && chap.img)) || zone; // per-chapter image/audio slug, falling back to zone
     const title = branch ? branch.beat : story.beatOf(arcId, zone);
     confetti(root); audio.play(sfx.catch());

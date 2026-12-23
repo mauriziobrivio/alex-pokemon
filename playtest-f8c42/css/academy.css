@@ -399,3 +399,72 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
 .book-film-secondary{top:calc(3% + max(60px, 2.28em + 14px))}
 @media(max-aspect-ratio:1/1){.book-film-secondary{top:calc(3% + max(52px, 2.28em + 12px))}}
 .caracas-screen.feature .feature-replay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;white-space:nowrap}
+
+/* Reading • make the current sound and the next action visible without audio. */
+.paint-3 .activity-img{background:radial-gradient(ellipse at 50% 18%,#ffcbe1,transparent 71%),linear-gradient(140deg,#f77592,#a8458f)}
+.activity-img .ends{display:flex;align-items:center;justify-content:center;letter-spacing:0;font:700 min(8vw,11vh)/1 Arial,sans-serif}
+.ends .accent{color:#ffdc3d;text-decoration:underline;text-underline-offset:.09em}
+.activity-row:has(>.activity:nth-child(4)) .big-type{font-size:min(7vw,10vh)}
+.lit-choice.used{opacity:.42;box-shadow:none;background:#d3d9d4}
+.lit-slot.is-digraph{font-size:.64em}
+.lit-slot.focus:not(.filled),.lit-gap{color:#173963;background:#ffe69a;border:3px solid #865020;box-shadow:0 .06em #b18042}
+.lit-gap{min-width:1.75em;text-align:center;padding:.1em .2em;border-radius:.2em}
+.lit-gap.found{background:#d3f0cb;color:#123d32;border-color:#20835e;box-shadow:none}
+.lit-slot:not(.filled):not(.focus){color:#365472;background:#e8e4d7;border-color:#ac9a7a}
+.lit-action.hint{background:#fffcf0;font-size:clamp(17px,2.7vmin,26px);border:2px solid #56718c;box-shadow:0 3px #56718c;min-height:48px}
+.lit-panel.completed>.sprite{width:min(27vmin,220px);height:auto;flex:none}
+.word-goal{display:flex;flex-wrap:wrap;gap:1.3vmin;align-items:center;justify-content:center;text-align:center;background:#fff2ce;color:#163557;border:3px solid #163557;font:800 clamp(16px,2.5vmin,26px)/1.2 var(--round);border-radius:1em;padding:.6em}
+.lit-panel{justify-content:safe center}
+.lit-panel>*{flex-shrink:0}
+.mode-read .lit-choice,.mode-sentence .lit-choice{font-size:clamp(28px,min(7.5vmin,6.6vw),74px);min-width:clamp(72px,18vmin,200px)}
+@media(max-width:600px){.lit-phrase{font-size:7vw}.mode-read .lit-choice,.mode-sentence .lit-choice{padding:.1em .22em;min-width:23vw}.mode-build .lit-choice{font-size:8vw;min-width:15vw}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.lit-panel{justify-content:flex-start}.lit-listen{height:48px;width:48px}.lit-slot{height:51px}.lit-panel .lit-choice{font-size:34px}.lit-action.hint{min-height:42px}.lit-feedback:empty{display:none}}
+
+/* Sound Match. The blue strip follows each voice. A check stays with each find. */
+.scene.game-soundmatch .game__panel:not(:empty){
+  width:min(94vw,850px);padding:clamp(14px,3.8vmin,40px) 2.2vmin;
+  gap:clamp(10px,2.1vmin,24px);text-align:center
+}
+.game-soundmatch .game__title{font-size:clamp(24px,5vmin,48px);line-height:1.05;color:var(--deep)}
+.soundmatch__prompt{margin:0;min-height:1.3em;font:750 clamp(17px,3vmin,28px)/1.2 var(--round)}
+.game-soundmatch .soundmatch__cards{
+  width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vmin,22px);padding:1vmin 0
+}
+.game-soundmatch .soundmatch__card{
+  width:100%;padding:clamp(3px,.85vmin,10px);position:relative;
+  border:3px solid #295279;border-radius:clamp(14px,2.5vmin,28px);box-shadow:0 4px #295279;
+  background:linear-gradient(white 20%,#dbedff);touch-action:manipulation
+}
+.game-soundmatch .soundmatch__card .sprite{width:min(100%,24vh,198px);height:auto;aspect-ratio:1}
+.game-soundmatch .soundmatch__name{
+  font:700 clamp(12px,3.6vw,31px)/1.24 Arial,sans-serif;color:var(--deep);visibility:hidden
+}
+.game-soundmatch .soundmatch__name strong{color:#145484;border-bottom:.12em solid currentColor}
+.game-soundmatch :is(.show-names,.is-locked) .soundmatch__name{visibility:visible}
+.game-soundmatch .soundmatch__card.is-locked{
+  background:linear-gradient(#fbfff6,#c0efcf);border-color:#177357;box-shadow:0 4px #177357;
+  opacity:1;cursor:default
+}
+.game-soundmatch .soundmatch__card.is-locked::after{
+  content:'✓';position:absolute;top:3%;right:3%;width:1.5em;height:1.5em;
+  display:grid;place-items:center;border-radius:50%;background:#116946;color:white;
+  font:900 clamp(16px,3.2vmin,32px)/1 var(--round)
+}
+.game-soundmatch .soundmatch__card.is-dimmed{opacity:.5}
+.game-soundmatch .soundmatch__card.previewing{
+  border-color:#0069ad;box-shadow:0 4px #005d9c,inset 0 0 0 3px #79cbff;background:#e4f7ff;opacity:1
+}
+.soundmatch__tools{min-height:clamp(50px,8vmin,74px);margin-top:.7vmin}
+.soundmatch__hint{
+  min-height:clamp(50px,8vmin,74px);border:3px solid var(--deep);
+  border-radius:3em;box-shadow:0 4px var(--deep);padding:.35em 1.1em;background:#d8edff;
+  color:var(--deep);font:800 clamp(18px,3vmin,28px)/1.15 var(--round);cursor:pointer
+}
+.soundmatch__hint strong{margin-right:.45em;color:#145484;font:700 1.17em Arial,sans-serif}
+.soundmatch__hint:active{transform:translateY(2px);box-shadow:0 2px var(--deep)}
+@media(max-height:500px) and (orientation:landscape){
+  .scene.game-soundmatch .game__panel:not(:empty){width:min(77vw,690px);gap:7px;padding:10px 2vmin;max-height:92dvh}
+  .game-soundmatch .soundmatch__name{font-size:clamp(13px,2.7vw,23px)}
+  .game-soundmatch .soundmatch__card .sprite{width:min(100%,21vh)}
+  .soundmatch__tools,.soundmatch__hint{min-height:44px}
+}

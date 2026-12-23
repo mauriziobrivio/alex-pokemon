@@ -8,6 +8,7 @@ import { el, icon } from '../../ui.js';
 import * as audio from '../../audio.js';
 import { clip } from '../../voices.js';
 import { sfx } from '../../sfx.js';
+import {readyToRead,READY_WORDS_BUILT} from './readit.js';
 import { getWords } from '../../game.js';
 import { sparkleBurst, centerOf } from '../../fx.js';
 import * as music from '../../music.js';
@@ -17,16 +18,17 @@ export function renderMyWords(_params, ctx) {
   music.play('home');
 
   const back = el('button', { class: 'btn btn--back', type: 'button', 'aria-label': 'Back',
-    onClick: () => { audio.play(sfx.pop()); ctx.go('games'); } }, icon('back'));
+    onClick: () => { audio.play(sfx.pop()); ctx.go('games',{group:'words'}); } }, icon('back'));
   root.append(back, el('h1', { class: 'mywords__title' }, 'My Words'));
 
   const words = getWords();
 
+  const build=el('button',{class:'lit-action gold-go',type:'button',onClick:()=>ctx.go('literacy',{mode:'build'})},'Build a word');
   // Empty state — never a dead end: a warm invitation back to Train to build one.
   if (!words.length) {
     root.append(el('div', { class: 'mywords__empty' },
       icon('build-word', 'mywords__emptyicon'),
-      el('p', { class: 'mywords__emptytext' }, 'Build a word in Train and it lands here!')));
+      el('p', { class: 'mywords__emptytext' }, 'Build your first word and keep it here.'),build));
     ctx.after(450, () => { if (ctx.alive()) audio.speak(clip.letsBuild()); });
     return root;
   }
@@ -38,7 +40,13 @@ export function renderMyWords(_params, ctx) {
       onClick: () => blend(w, card) }, w);
     wall.append(card);
   });
-  root.append(wall);
+  const goal=readyToRead()
+    ? el('button',{class:'lit-action gold-go',type:'button',onClick:()=>ctx.go('game-readit',{from:'games'})},'Read it yourself')
+    : el('div',{class:'word-goal'},el('span',{},words.length<READY_WORDS_BUILT
+      ? 'Build '+READY_WORDS_BUILT+' different words • '+words.length+' so far'
+      : 'Practise sounds to open Read it yourself'),words.length<READY_WORDS_BUILT?build:
+      el('button',{class:'lit-action gold-go',type:'button',onClick:()=>ctx.go('literacy',{mode:'sound'})},'Find the sound'));
+  root.append(wall,goal);
 
   async function blend(word, card) {
     if (busy) return;
@@ -56,3 +64,4 @@ export function renderMyWords(_params, ctx) {
   ctx.after(450, () => { if (ctx.alive()) audio.speak(clip.myWords()); });
   return root;
 }
+
