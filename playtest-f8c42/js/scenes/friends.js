@@ -1,4 +1,7 @@
-import {forward,key,mark} from '../club.js';
+import {arrowButton,alexFace,cue65,pointArrow} from '../trail.js';
+import {listen} from '../attention.js';
+import {isQuest,getTeam,setTeam} from '../story.js';
+import {key,mark} from '../club.js';
 import {reactPose} from '../partners.js';
 import {el,clear,spriteImg,icon,prefersReducedMotion} from '../ui.js';
 import {getStarterId,getPokedex} from '../game.js';
@@ -23,8 +26,16 @@ export function renderFriends(params,ctx){
  music.play('home');
  const root=el('div',{class:'scene buddies'}),area=el('div',{class:'buddy-area'});
  const inStory=!!(params.returnTrip||params.arc);
- const exit=()=>ctx.go(params.from||'home',params.drill|| (params.returnTrip?{id:params.returnTrip,view:'play'}:params.arc?{arc:params.arc,earned:params.earned}:{}));
- const bar=el('div',{class:'buddy-top'},inStory||params.drill?forward('Continue',exit):key('Back',exit,'round-key',mark(params.from==='home'?'home':'prev')));
+ let leaving=false;
+ const exit=()=>{
+   if(leaving||!ctx.alive())return;
+   leaving=true;local++;audio.clearVoice();
+   const trip=params.memory!==undefined?{id:params.returnTrip,view:'memory',index:params.memory}:{id:params.returnTrip,view:'play'};
+   ctx.go(params.from||'home',params.drill||(params.returnTrip?trip:params.arc?{arc:params.arc,earned:params.earned}:{}));
+ };
+ const path=inStory||params.drill?arrowButton(exit,inStory?'Back to adventure':'Back to practice'):null;
+ if(path)root.classList.add('in-story-visit');
+ const bar=el('div',{class:'buddy-top'},path||key('Back',exit,'round-key',mark(params.from==='home'?'home':'prev')));
  root.append(bar,area);
  let page=0,local=0;
  function screen(){
@@ -82,26 +93,83 @@ export function renderFriends(params,ctx){
  }
  function visit(id,back){
   screen();const mon=pokemonById(id);backdrop(root,id);area.classList.add('visit');const epoch=local;
-  const pet=button(spriteImg(mon),()=>react('bounce'),'pet');
-  pet.setAttribute('aria-label','Play with '+mon.name);
+  const pet=button(spriteImg(mon),inStory?choose:()=>react('bounce'),'pet');
+  pet.setAttribute('aria-label',inStory?'Invite '+mon.name+' along':'Play with '+mon.name);
   const tag=el('div',{class:'friend-tag'},typeBadges(mon.types,'detail__types'),mon.name);
-  const msg=el('div',{class:'friend-msg','aria-live':'polite'},'Tap to play');
+  const prompt=inStory?'Tap a friend to come along':'Tap to play';
+  const msg=el('div',{class:'friend-msg','aria-live':'polite'},prompt);
+  const live=()=>ctx.alive()&&!leaving&&epoch===local;
   let action=0;
-  ctx.after(300,()=>{if(local===epoch&&!action)reactPose(pet,id)});
+  let guided=null;
+  function resetGuide(){guided?.classList.remove('show-guide');guided=null}
+  function point(control){
+    resetGuide();guided=control;control.classList.add('show-guide');
+  }
+  function onward(turn){
+    if(path&&live()&&action===turn){point(path);pointArrow(path)}
+  }
+  ctx.after(300,()=>{if(live()&&action===1)reactPose(pet,id)});
   function react(kind){
-    if(epoch!==local)return;
-    const turn=++action;msg.textContent=kind==='berry'?'A berry for '+mon.name+'!':kind==='heart'?'Best buddies!':mon.name+'!';
+    if(!live())return;resetGuide();audio.clearVoice();
+    const turn=++action;msg.textContent=kind==='berry'?'A berry for '+mon.name+'!':kind==='heart'?mon.name+' is coming with you!':mon.name+'!';
     const c=centerOf(pet,root);sparkleBurst(root,c.x,c.y,13);
     const treat=kind==='berry'?el('div',{class:'snack'}):kind==='heart'?el('div',{class:'petheart'},'♥'):null;
     if(treat){area.append(treat);ctx.after(1100,()=>treat.remove())}
     reactPose(pet,id,kind==='heart'?'cheer':kind==='berry'?'nod':'wave');
     audio.play(sfx.pop());if(kind==='bounce')audio.playExclusive(clip.name(id));
-    ctx.after(2200,()=>{if(turn===action&&local===epoch)msg.textContent='Tap to play'});
+    if(kind==='heart'){
+      let prompted=false;const guideOnce=()=>{if(!prompted){prompted=true;onward(turn)}};
+      audio.speak(clip.name(id)).then(guideOnce,guideOnce);ctx.after(1800,guideOnce);
+    }else if(kind==='berry'){
+      ctx.after(1050,()=>onward(turn));
+    }else ctx.after(1650,()=>onward(turn));
+    ctx.after(4000,()=>{if(turn===action&&live()&&kind!=='heart')msg.textContent=buddy.getAttribute('aria-pressed')==='true'?mon.name+' is coming with you!':prompt});
   }
-  const buddy=button(read('companion')===id?'My buddy':'Choose buddy',()=>{write('companion',id);buddy.textContent='My buddy';react('heart')});
-  const actions=el('div',{class:'buddyfoot'},button('Give berry',()=>react('berry')),buddy,inStory||params.drill?null:button([icon('battle'),' Battle'],()=>ctx.go('battle',{friend:id})));
-  area.append(tag,pet,msg,actions,...(inStory&&params.id?[]:[button('Back to cards',back,'quiet')]));
-  audio.playExclusive(clip.name(id));
+  const berry=key('Give berry',()=>react('berry'),'visit-choice feed-pic',
+     el('span',{class:'visit-icon'},el('span',{class:'fruit-picture','aria-hidden':'true'})),el('span',{},'Give berry'));
+  const picture=el('span',{class:'visit-icon pair-picture'},alexFace(),spriteImg(mon));
+  const checked=el('span',{class:'chosen-badge','aria-hidden':'true'},'✓');
+  const label=el('span',{},'Come with me');
+  const buddy=key('Come with me',choose,'visit-choice take-pic',picture,label,checked);
+  const together=el('span',{class:'together-pic','aria-hidden':'true'},alexFace(),el('span',{},'♥'));
+  const scene=el('div',{class:'visit-pair'},together,pet);
+  function reflect(chosen){
+    buddy.setAttribute('aria-pressed',String(chosen));
+    scene.classList.toggle('joined',chosen);
+    label.textContent=chosen?'With Alex':'Come with me';
+  }
+  reflect((params.returnTrip?read('guest.'+params.returnTrip):read('companion'))===id);
+  function choose(){
+    if(!live())return;
+    write('companion',id);
+    if(params.returnTrip)write('guest.'+params.returnTrip,id);
+    if(params.arc&&isQuest(params.arc)&&getTeam(params.arc).length){
+      setTeam(params.arc,[id,...getTeam(params.arc).filter(x=>x!==id)]);
+    }
+    reflect(true);react('heart');
+  }
+  listen(berry,()=>cue65('feed'));listen(buddy,()=>cue65('play'));
+  const actions=el('div',{class:'buddyfoot visit-tools'},berry,buddy,
+    path?null:button([icon('battle'),' Battle'],()=>ctx.go('battle',{friend:id})));
+  const other=path&&params.id?[]:[button([icon('back'),' Back to cards'],back,'quiet cards-back')];
+  area.append(tag,scene,msg,actions,...other);
+  // A no-reading tour. The picture speaks before any tap. Interacting cancels
+  // the remainder and a new hint points to the same exit after the action.
+  async function guide(){
+    const turn=++action;resetGuide();audio.clearVoice();
+    const current=()=>live()&&turn===action;
+    await audio.speak(clip.name(id));
+    for(const [target,key] of [[berry,'feed'],[buddy,'play'],[path,'tap']]){
+      if(!current())return;if(!target){resetGuide();return}
+      point(target);
+      const played=await audio.speak(cue65(key));
+      if(!current())return;
+      if(!played)await new Promise(resolve=>ctx.after(1250,resolve));
+    }
+  }
+  const help=key('Hear what the pictures do',guide,'round-key visit-guide',mark('sound'));
+  tag.prepend(help);
+  guide();
  }
  if(params.id&&getPokedex()[params.id])visit(params.id,album);
  else if(params.album)album();else opening();

@@ -1,4 +1,6 @@
-import {el, prefersReducedMotion} from './ui.js';
+import {arrowButton,pointArrow} from './trail.js';
+import {read,write} from './storage.js';
+import {el, icon, prefersReducedMotion} from './ui.js';
 import {getSettings} from './game.js';
 import * as audio from './audio.js';
 import * as music from './music.js';
@@ -31,84 +33,122 @@ export function hasFilm(id,index,branch){
  return !!filmSource(id,index,branch);
 }
 export const posterFor=id=>'assets/screens/'+programs[id][1];
-export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[id][0],finish=()=>{},startGame,branch}){
- const src=filmSource(id,index,branch);
- if(!src){finish(false);return}
+// The milestone files physically stop before the ending. A native seek on an
+// iPad must not reveal a rescue that has not happened yet.
+export const rewardStops=id=>[2,['car','savemama'].includes(id)?7:6,10];
+export function rewardPart(id,n){
+ const [first,mid,last]=rewardStops(id);
+ return n>=last?3:n>=mid?2:n>=first?1:0;
+}
+export function milestone(root,ctx,id,n,finish,lap=0){
+ const key='seenFilm.'+id;
+ const part=rewardPart(id,n);
+ const [seenLap,seenStop]=String(read(key,'')||'').split('-');
+ if(!part||!rewardStops(id).includes(n)||(String(lap)===seenLap&&Number(seenStop)>=n)||prefersReducedMotion())return false;
+ // Remember only inside this practice session. Review is always optional.
+ write(key,lap+'-'+n);
+ showFilm(root,ctx,{id,part,finish});
+ return true;
+}
+export function showFilm(root,ctx,{id,index,poster=posterFor(id),title=programs[id][0],finish=()=>{},startGame,branch,part=3}){
  const movie=index==null;
- if(root.classList.contains?.('in-cinema'))return;
+ const src=movie&&[1,2].includes(part)?'playtest-f8c42/video/rewards65/'+id+'-'+part+'.mp4':filmSource(id,index,branch);
+ if(!src){finish(false);return}
+ if(root.classList.contains('in-cinema'))return;
  if(!movie&&prefersReducedMotion()){finish(false);return}
- const video=el('video',{class:'caracas-film',playsInline:true,controls:movie,poster,preload:'auto','aria-label':title});
+ // Keep the game controls on screen. Safari's native fullscreen player can
+ // otherwise cover the only way back. Play and pause also work on the picture.
+ const video=el('video',{class:'caracas-film',playsInline:true,controls:false,poster,preload:'auto','aria-label':title});
  if(typeof video.play!=='function'){finish(false);return}
  video.setAttribute('playsinline','');
  video.setAttribute('webkit-playsinline','');
+ video.setAttribute('disablepictureinpicture','');
+ video.setAttribute('controlslist','nofullscreen noremoteplayback');
  video.disablePictureInPicture=true;
  video.muted=audio.isMuted();
- const settings=getSettings();
- const quietScore=!movie&&(settings.musicMuted||settings.music===0);
+ const settings=getSettings(),quietScore=!movie&&(settings.musicMuted||settings.music===0);
  if(quietScore)video.muted=true;
  if(typeof settings.volume==='number')video.volume=settings.volume;
- const button=(name,action,label)=>el('button',{class:'sunbtn film-'+name,type:'button',onClick:action},label);
- let active=true,started=false;
- const scroll=root.scrollTop||0;
- const prior=document.activeElement;
- const back=button('back',()=>close(!movie&&id!=='snow'),movie?'← Back':'Skip ›');
- const bar=el('div',{class:'cinema-bar'},back,
-   el('strong',{},movie?title:(index===10?'★':(index+1)+' / 10')+'   '+title));
- if(movie&&startGame)bar.append(button('go',()=>close(false,true),'Play adventure ›'));
- const layer=el('section',{role:'dialog','aria-modal':'true','aria-label':title,class:'caracas-screen'+(movie?' feature':'')},video,bar);
+ let active=true,started=false,ended=false,failed=false;
+ const scroll=root.scrollTop||0,prior=document.activeElement;
+ const back=el('button',{class:'club-key round-key film-back',type:'button','aria-label':'Close movie',onClick:()=>close(!movie&&id!=='snow')},icon('back'));
+ const go=arrowButton(()=>close(!movie&&id!=='snow',!!startGame),startGame?'Play adventure':'Back to adventure',startGame?'Play':'Keep going');
+ go.classList.add('film-go');
+ const info=el('strong',{},movie?title:(index===10?'★':(index+1)+' / 10')+'   '+title);
+ const toggle=el('button',{class:'club-key round-key film-toggle',type:'button','aria-label':'Pause movie',onClick:pauseOrPlay},'Ⅱ');
+ const replay=el('button',{type:'button',class:'club-key round-key feature-replay','aria-label':'Replay movie',onClick:restart},'↶');
+ const bar=el('div',{class:'cinema-bar'},back,toggle,info,go);
+ const layer=el('section',{role:'dialog','aria-modal':'true','aria-label':title,class:'caracas-screen player65'+(movie?' feature':'')},video,bar);
  const background=[...root.children].map(node=>[node,!!node.inert]);
  background.forEach(([node])=>{node.inert=true});
  root.classList.add('in-cinema');root.scrollTop=0;root.append(layer);
  audio.clearVoice();music.stop();
- function close(shown,go=false){
+ function close(shown,proceed=false){
    if(!active)return;
-   active=false;
-   video.pause();
+   active=false;audio.clearVoice();video.pause();
    video.removeAttribute('src');video.load();
    layer.remove();root.classList.remove('in-cinema');
    background.forEach(([node,was])=>{node.inert=was});
    root.scrollTop=scroll;
    if(!ctx.alive())return;
-   if(go){startGame();return}
+   if(proceed){startGame();return}
    music.play('home');
    prior?.focus?.({preventScroll:true});
    finish(shown&&!quietScore);
  }
+ function controls(paused){
+   toggle.setAttribute('aria-label',paused?'Play movie':'Pause movie');
+   toggle.textContent=paused?'▶':'Ⅱ';
+ }
+ function play(){
+   if(!active||failed)return;
+   audio.clearVoice();go.classList.remove('show-guide');
+   try{video.play()?.catch(blocked)}catch{blocked()}
+ }
+ function pauseOrPlay(){
+   if(!active||failed)return;
+   if(ended){restart();return}
+   if(video.paused)play();else{video.pause();controls(true)}
+ }
+ function restart(){
+   if(!active||failed)return;
+   ended=false;toggle.hidden=false;replay.remove();layer.classList.remove('film-finished');
+   try{video.currentTime=0}catch{}
+   play();
+ }
+ function blocked(){
+   if(!active||failed||ended||!video.paused)return;
+   if(!movie){close(false);return}
+   controls(true);info.textContent='Tap ▶ to watch';
+ }
  layer.addEventListener('keydown',e=>{if(e.key==='Escape')close(!movie&&id!=='snow')});
- if(movie)video.addEventListener('loadedmetadata',()=>{
-   if(!active||!Number.isFinite(video.duration))return;
+ video.addEventListener('loadedmetadata',()=>{
+   if(!active||!movie||!Number.isFinite(video.duration))return;
    const n=Math.round(video.duration);
-   bar.querySelector('strong').textContent=title+'  ·  '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+   info.textContent=title+'  ·  '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
  });
- const replay=movie?el('button',{
-   type:'button',class:'club-key gold-go feature-replay','aria-label':'Replay movie',
-   onClick:()=>{if(active){video.currentTime=0;play()}}
- },'↶ Replay'):null;
- video.addEventListener('playing',()=>{started=true;replay?.remove()});
+ video.addEventListener('click',pauseOrPlay);
+ video.addEventListener('playing',()=>{
+   if(!active||failed)return;
+   started=true;ended=false;controls(false);toggle.hidden=false;
+   replay.remove();layer.classList.remove('film-finished');
+ });
+ video.addEventListener('pause',()=>{if(active&&!ended)controls(true)});
  video.addEventListener('ended',()=>{
+   if(!active||ended||failed)return;
    if(!movie){close(true);return}
-   if(active&&replay)layer.append(replay);
+   ended=true;toggle.hidden=true;layer.classList.add('film-finished');
+   bar.insertBefore(replay,info);pointArrow(go);go.focus?.({preventScroll:true});
  });
  video.addEventListener('error',()=>{
-   if(!active)return;
+   if(!active||failed)return;
    if(!movie){close(false);return}
-   bar.querySelector('strong').textContent='Film unavailable. Try the adventure.';
+   failed=true;toggle.hidden=true;info.textContent='Film unavailable. Try the adventure.';
+   pointArrow(go);
  });
- const blocked=()=>{
-   if(!active)return;
-   if(!movie)close(false);
-   else bar.querySelector('strong').textContent='Tap ▶ to watch';
- };
- video.src=src;
- // Start in the tap that opened the scene, without waiting on a fetch.
- function play(){try{video.play()?.catch(blocked)}catch{blocked()}}
- play();
- if(!active)return;
- if(!movie){
-   ctx.after(3200,()=>{if(!started)close(false)});
-   ctx.after(id==='car'?8800:15500,()=>close(false));
- }
- ctx.after(0,()=>{if(active)back.focus?.({preventScroll:true})});
+ video.src=src;play();
+ ctx.after(0,()=>{if(active)go.focus?.({preventScroll:true})});
+ if(!movie)ctx.after(3200,()=>{if(!started)close(false)});
 }
 
 // On the family paths the spoken word, story line and cast are in the live voice
@@ -211,8 +251,8 @@ export function showChapter(root,ctx,{id,index,poster,title,lines=[],cue,finish=
  const frame=el('div',{class:'chapter-picture'},el('img',{src:poster,alt:title,draggable:false}));
  const close=()=>{if(!open)return;open=false;run++;motion?.stop();audio.clearVoice();layer.remove();root.classList.remove('in-cinema');hidden.forEach(([n,was])=>n.inert=was);if(!ctx.alive())return;prior?.focus?.({preventScroll:true});finish(true)};
  const play=()=>{if(!open||!ctx.alive())return;const token=++run;cuePending=!!cue;audio.clearVoice();motion?.restart(()=>{if(open&&token===run)close()});audio.speakSequence(lines)};
- const skip=el('button',{class:'sunbtn film-go',type:'button',onClick:close},'Skip ›');
- const replay=el('button',{class:'sunbtn film-back',type:'button',onClick:play},'↶ Replay');
+ const skip=arrowButton(close,'Skip scene and continue');skip.classList.add('film-go');
+ const replay=el('button',{class:'sunbtn film-back',type:'button','aria-label':'Replay',onClick:play},'↶');
  const bar=el('div',{class:'chapter-bar'},el('h2',{},title),el('div',{class:'chapter-actions'},replay,skip));
  const layer=el('section',{role:'dialog','aria-modal':'true','aria-label':title,class:'chapter-cinema'},frame,bar);
  hidden.forEach(([n])=>n.inert=true);root.classList.add('in-cinema');root.append(layer);

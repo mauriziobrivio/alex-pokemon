@@ -1,6 +1,7 @@
 import {literacyPlan} from './literacy.js';
 import {library,forward,watchScene} from '../club.js';
-import {posterFor as coverFor,storyMotion,showFilm,showChapter,bankToken,hasFilm} from '../cinema.js';
+import {arrowButton} from '../trail.js';
+import {milestone,posterFor as coverFor,storyMotion,showFilm,showChapter,bankToken,hasFilm} from '../cinema.js';
 
 import {read,write} from '../storage.js';
 
@@ -191,7 +192,7 @@ export function renderStory(params, ctx) {
 // adventures are all untouched. Shown only when the arc is finished.
 function playAgainButton(arcId, ctx) {
   return el('button', { class: 'btn btn--big story__replay', type: 'button', 'aria-label': 'Play this adventure again',
-    onClick: () => { audio.play(sfx.pop()); story.resetQuestProgress(arcId); delete greeted[arcId]; ctx.go('story', { arc: arcId }); } },
+    onClick: () => { audio.play(sfx.pop()); story.resetQuestProgress(arcId);write('seenFilm.'+arcId,null); delete greeted[arcId]; ctx.go('story', { arc: arcId }); } },
     icon('replay', 'story__replay-icon'), ' Play it again!');
 }
 function finishedActions(arcId,root,ctx){
@@ -236,7 +237,7 @@ function renderJourney(arcId, params, ctx) {
 
   root.append(v.progress(arcId), el('h1', { class: 'story__title' }, v.title), map, cast, back);
   const next=story.currentMission(arcId);
-  if(next)root.append(forward('Continue',()=>tapZone(ZONES.find(z=>z.id===next.zone))));
+  if(next)root.append(arrowButton(()=>tapZone(ZONES.find(z=>z.id===next.zone)),'Continue'));
   if (arcDone(arcId)) root.append(finishedActions(arcId, root, ctx)); // a finished journey can start over
 
   function tapZone(z) {
@@ -260,10 +261,14 @@ function renderJourney(arcId, params, ctx) {
   }
 
   const earnedZone = arcId==='savemama'&&params?.earned==='bridge'?null:params?.earned;
+  const earnedFilm=(done)=>{
+    const start=()=>{if(!earnedZone||!milestone(root,ctx,arcId,story.earnedCount(arcId),done))done()};
+    if(ctx.onMount)ctx.onMount(start);else start();
+  };
   if (story.allChaptersDone(arcId) && v.finaleReady && !story.finaleSeen(arcId)) {
-    ctx.after(earnedZone ? 1100 : 600, () => { if (ctx.alive()) showFinale(arcId, root, ctx); });
+    earnedFilm(()=>ctx.after(350,()=>{if(ctx.alive())showFinale(arcId,root,ctx)}));
   } else if (earnedZone) {
-    ctx.after(450, () => { if (ctx.alive()) celebrate(); });
+    earnedFilm(()=>ctx.after(300,()=>{if(ctx.alive())celebrate()}));
   } else {
     const next = story.nextChapterZone(arcId);
     if (!greeted[arcId]) {
@@ -458,7 +463,7 @@ function renderQuest(arcId, params, ctx) {
 
   root.append(el('h1', { class: 'story__title' }, v.title), map, cast, back);
   const next=story.currentMission(arcId);
-  if(next)root.append(forward('Continue',()=>tapStop(next,story.nextMissionIndex(arcId),'current')));
+  if(next)root.append(arrowButton(()=>tapStop(next,story.nextMissionIndex(arcId),'current'),'Continue'));
   if (arcDone(arcId)) root.append(finishedActions(arcId, root, ctx)); // a finished quest can start over
 
   // --- tapping a stop ---
@@ -625,7 +630,12 @@ function renderQuest(arcId, params, ctx) {
       title,
       lines,
       cta: 'Onward!',
-      onDone: atMidpoint ? () => showGlimpse(arcId, root, ctx, pointNext) : pointNext,
+      onDone: () => {
+        const after=()=>{if(atMidpoint)story.markMidpointSeen(arcId);pointNext()};
+        if(!milestone(root,ctx,arcId,story.earnedCount(arcId),after)){
+          if(atMidpoint)showGlimpse(arcId,root,ctx,pointNext);else pointNext();
+        }
+      },
     });
   }
 
@@ -678,8 +688,8 @@ function cutscene(root, ctx, { cls, bg, art, title, lines, cta, onDone, inscript
   const caption = el('div', { class: 'cutscene__caption' });
   if (title) caption.append(el('div', { class: 'cutscene__title' }, title));
   caption.append(el('button',{class:'replay-cut sunbtn','aria-label':'Replay',onClick:()=>{film?.restart();audio.clearVoice();audio.speakSequence(lines.map(fn=>fn()))}},icon('replay')));
-  caption.append(el('button', { class: 'btn btn--big cutscene__cta', type: 'button',
-    onClick: () => { film?.stop();audio.clearVoice();audio.play(sfx.pop()); overlay.dismiss(); if (onDone) onDone(); } }, cta || 'Next'));
+  const keep=arrowButton(()=>{film?.stop();audio.clearVoice();audio.play(sfx.pop());overlay.dismiss();onDone?.()},cta||'Next');
+  keep.classList.add('cutscene__cta');caption.append(keep);
   overlay.append(stage, caption);
   present(root,overlay);
   requestAnimationFrame(() => overlay.classList.add('is-in'));
@@ -715,7 +725,10 @@ function showReunion(arcId, root, ctx) {
     cls: 'cutscene--reunion', bg: c.bg, art: c.art, title: c.title,
     lines: lastWord ? [() => clip.word(lastWord), c.line] : [c.line],
     cta: c.cta,
-    onDone: () => showEnding(arcId, root, ctx),
+    onDone: () => {
+      const finish=()=>{story.markFinaleSeen(arcId);ctx.go('story',{arc:arcId})};
+      if(!milestone(root,ctx,arcId,story.earnedCount(arcId),finish))showEnding(arcId,root,ctx);
+    },
   });
   const reduce = prefersReducedMotion();
   requestAnimationFrame(() => {

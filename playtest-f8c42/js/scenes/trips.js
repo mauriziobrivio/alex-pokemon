@@ -1,6 +1,7 @@
 import {throwGame} from '../throw.js';
 import {forward,key} from '../club.js';
-import {showFilm,showChapter,programs,hasFilm} from '../cinema.js';
+import {arrowButton,cue65} from '../trail.js';
+import {showFilm,showChapter,programs,hasFilm,milestone,rewardPart} from '../cinema.js';
 import {attack,trainer,mapWalk,landmark} from '../action.js';
 import {deck as deckFor,spots,discover,grantStop,reconcile} from '../discoveries.js';
 import {reactPose,atmosphere} from '../partners.js';
@@ -58,7 +59,13 @@ export function renderTrips(params={},ctx){
  });
  const movieButton=()=>btn('movie-door',programs[id][0]+' movie',()=>playMovie(id),'▶  Movie');
  function shortFilm(index,finish){
-   const start=()=>showChapter(root,ctx,{id,index,poster:artPath(id,index),title:a.pages[index][1],lines:sceneLines(id+a.pages[index][0]),finish});
+   const chapter=()=>showChapter(root,ctx,{id,index,poster:artPath(id,index),title:a.pages[index][1],lines:sceneLines(id+a.pages[index][0]),finish});
+   // The newly earned movie is the first thing after Continue, even when
+   // Continue came from seeing a friend. Only play once per stop per lap.
+   const start=()=>{
+     const after=()=>index===10?finish(true):chapter();
+     if(!milestone(root,ctx,id,index,after,state.lap))chapter();
+   };
    if(ctx.onMount)ctx.onMount(start);else start();
  }
  const packButton=()=>btn('earned-pack','Open pack',()=>ctx.go('friends',{from:'trips',returnTrip:id,drill:practice?{mode:'practice',op:params.op,range:params.range}:null}),icon('star'),packs().hand.length?'Finish pack':'Open pack · '+packs().waiting);
@@ -118,7 +125,7 @@ export function renderTrips(params={},ctx){
      el('h2',{},'Who’s coming along?'),
      (page+1)*3<options.length?btn('quiet','More friends',()=>shift(1),'→'):null);
    main.append(charImg(artPath(id,0),'trip-chooser-art'),nav,team);
-   narrate(speakKey('buddy'));return root;
+   narrate(cue65('buddy'));return root;
  }
  const play=()=>go({id,view:'play'});
  const changeBuddy=()=>go({id,pick:true});
@@ -158,7 +165,7 @@ export function renderTrips(params={},ctx){
    const list=deckFor(lap)[id],items=spots(id,lap);
    const nearby=list.slice(slot0,slot0+2);
    const closed=()=>!ctx.alive()||journey(id).lap!==lap;
-   const visit=p=>ctx.go('friends',{from:'trips',returnTrip:id,id:p});
+   const visit=p=>ctx.go('friends',{from:'trips',returnTrip:id,id:p,...(remember?{memory:index}:{})});
    const leave=remember?route:play;
    const landscape=charImg(remember?artPath(id,index):landscapePath(id,index),'scout-land',a.pages[index][1]);
    const hero=trainer();hero.classList.add('cheers');
@@ -173,7 +180,13 @@ export function renderTrips(params={},ctx){
    };
    function actions(){
      const label=remember?'Map':index===9?'Finish':'Continue';
-     commands.replaceChildren(forward(label,leave));
+     const routeGo=arrowButton(leave,label,remember?'Map':'Keep going');
+     commands.replaceChildren(routeGo);
+     const part=rewardPart(id,index+1);
+     if(part)commands.append(key('Watch earned movie',()=>{
+       if(remember||!milestone(root,ctx,id,index+1,()=>{},lap))showFilm(root,ctx,{id,part});
+     },'earned-film',el('span',{},'▶'),' Movie'));
+     if(!remember)routeGo.classList.add('show-guide');
    }
    gain.replaceChildren(message,hint);gain.classList.add('scout-badge');
    info(remember?a.pages[index][1]:pokemonById(local).name+'  ·  +'+earned+(earned===1?' pack':' packs'));
@@ -203,7 +216,7 @@ export function renderTrips(params={},ctx){
        ctx.after(220,()=>reactPose(spot,pid,'cheer'));
        info(pokemonById(pid).name+(result.bonus?'  ·  +1 pack':result.fresh?'  ·  New friend!':'  ·  Hello again!'));
        actions();
-       narrate(clip.name(pid),...(result.bonus?[speakKey('bonus')]:foundAt(1-j)?[speakKey('spots')]:[]));
+       narrate(clip.name(pid),...(result.bonus?[speakKey('bonus')]:[]),speakKey('spots'));
      }
      if(foundAt(j))reveal();
      meet.append(spot);

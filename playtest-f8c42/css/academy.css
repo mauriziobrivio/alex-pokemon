@@ -468,3 +468,62 @@ button:focus-visible,[tabindex]:focus-visible{outline:5px solid #fff;outline-off
   .game-soundmatch .soundmatch__card .sprite{width:min(100%,21vh)}
   .soundmatch__tools,.soundmatch__hint{min-height:44px}
 }
+
+/* The same picture of Alex and big yellow arrow lead back to play. */
+.scene .club-key.road-go{
+ --portrait:clamp(48px,7.5vmin,76px);display:inline-flex;flex:none;align-items:center;justify-content:center;gap:.45em;
+ padding:.13em .24em;min-height:0;max-width:none;white-space:nowrap;touch-action:manipulation;
+ font-size:clamp(18px,2.95vmin,29px);line-height:1.04;margin:0
+}
+.alex-face,.road-arrow{width:var(--portrait,64px);height:var(--portrait,64px);position:relative;display:block;flex:none;border-radius:50%}
+.alex-face{overflow:hidden;background:radial-gradient(at 60% 40%,#fffad1,#73dfe4 58%,#3998c8);border:2px solid #163354}
+.alex-face .face-photo{position:absolute;height:202%;width:180%;left:-40%;top:-4%;max-height:none;max-width:none;object-fit:contain;object-position:top center;pointer-events:none}
+.road-arrow svg,.player65 .ic{width:100%;height:100%;object-fit:contain}
+.road-go.show-guide,.visit-choice.show-guide{outline:clamp(3px,.6vmin,7px) solid #fffbd7;outline-offset:3px;filter:drop-shadow(0 0 11px #ffd12d)}
+@media(prefers-reduced-motion:no-preference){
+ .show-guide .road-arrow,.show-guide .visit-icon{animation:point65 1s ease-in-out infinite}
+ .visit-pair.joined .together-pic{animation:meet65 .36s ease-out}
+}
+@keyframes point65{0%,100%{transform:scale(1)}45%{transform:scale(1.12)}}
+@keyframes meet65{from{transform:translateX(-22px);opacity:0}to{transform:none;opacity:1}}
+/* Keep controls outside the movie on iPad even during rotation. */
+.scene.in-cinema>.player65{position:absolute;inset:0;z-index:200;max-height:100%;overflow:hidden;width:100%;height:100%;min-height:0;box-sizing:border-box;grid-template-rows:minmax(0,1fr) max-content;display:grid}
+.scene.in-cinema>.player65 video{grid-area:1/1;min-width:0;cursor:pointer;touch-action:manipulation}
+.player65 .cinema-bar{box-sizing:border-box;grid-area:2/1;display:flex;width:100%;min-width:0;gap:clamp(10px,2vw,24px);justify-content:flex-start;padding:clamp(11px,2vh,20px) max(env(safe-area-inset-right),3vw) max(25px,calc(1.5vh + env(safe-area-inset-bottom))) max(env(safe-area-inset-left),3vw)}
+.player65 .cinema-bar strong{flex:1;min-width:0;text-align:center;color:#fff4d8}
+.player65 .cinema-bar .road-go{margin-left:auto}
+.scene .player65 .cinema-bar .round-key{position:relative;inset:auto;order:0;transform:none;width:clamp(54px,8vmin,75px);height:clamp(54px,8vmin,75px);padding:10px;font-size:clamp(23px,3.8vmin,38px);border:3px solid #b1dbf9;background:#21456b;color:#fff8d9;flex:none}
+.scene .player65 .cinema-bar .feature-replay{font-size:clamp(31px,5.9vmin,55px);padding:0}
+.scene .player65 .cinema-bar .round-key[hidden]{display:none}
+.scene .player65 .cinema-bar .round-key .ic{width:100%;height:100%}
+.player65 .cinema-bar .road-go,.scene .cutscene__caption .road-go{margin-top:0}
+.chapter-actions .film-back{border-radius:100%;padding:0;min-width:56px;display:grid;place-items:center;font-size:36px}
+.scene .trip-buttons .earned-film{border-radius:50px;border:3px solid #e8faff;background:#204674;color:white;gap:.5em;min-height:clamp(50px,7.4vmin,79px);padding:.5em .9em;font-size:clamp(18px,3vmin,30px);box-shadow:0 4px #0e2344}
+.earned-film>span{display:grid;place-items:center;background:#ffdd4d;color:#102e50;border-radius:50%;width:1.7em;height:1.7em;padding-left:.16em}
+/* On visits, Alex stays on screen if the player scrolls through cards. */
+.scene.buddies.in-story-visit .buddy-top{position:sticky;top:0;z-index:15;flex:none;pointer-events:none}
+.buddy-top .road-go{pointer-events:auto}
+.buddy-area.visit{gap:clamp(10px,1.9vh,23px)}
+.buddy-area.visit .friend-tag{gap:12px;padding:5px 16px 5px 5px;background:#102e50f2}
+.buddy-area.visit .visit-guide{width:clamp(49px,6.6vmin,72px);height:clamp(49px,6.6vmin,72px);color:#fff3b8}
+.visit-guide .club-mark{width:75%;height:75%}
+.visit-pair{display:flex;align-items:center;justify-content:center;gap:1.2vmin}
+.visit-pair .together-pic{display:none;position:relative}
+.visit-pair.joined .together-pic{display:block;--portrait:clamp(83px,19vmin,200px)}
+.together-pic>span:last-child{position:absolute;top:-.24em;right:-.26em;font-size:clamp(42px,8vmin,78px);color:#ff6383;-webkit-text-stroke:3px white;text-shadow:0 5px #122e51}
+.buddy-area.visit .pet{height:min(40vw,31dvh);width:min(40vw,31dvh);min-width:0;min-height:0;background:radial-gradient(#fff4c9a8,transparent 71%);border:0;box-shadow:none;padding:0}
+.buddy-area.visit .visit-tools{gap:clamp(13px,3.2vw,34px);display:flex;flex-wrap:wrap}
+.buddy-area.visit .visit-choice{flex-direction:column;justify-content:center;align-items:center;min-height:clamp(104px,17vmin,168px);min-width:min(36vw,232px);gap:.22em;background:linear-gradient(white,#d5f3ff);border:4px solid #122e51;color:#142e51;border-radius:clamp(17px,3vmin,31px);padding:.38em .74em;font-size:clamp(16px,2.65vmin,29px);box-shadow:0 5px #5999bd,0 8px #112c4b}
+.buddy-area.visit .visit-choice[aria-pressed=true]{background:linear-gradient(#fbfff2,#b1f4bc);box-shadow:0 5px #438575,0 8px #112c4b}
+.chosen-badge{display:none;background:#197554;color:white;border:2px solid white;position:absolute;right:-.42em;top:-.42em;width:1.57em;height:1.57em;place-items:center;border-radius:50%}
+.visit-choice[aria-pressed=true] .chosen-badge{display:grid}
+.visit-icon{--portrait:clamp(51px,10vmin,92px);display:flex;height:var(--portrait);align-items:center;justify-content:center}
+.visit-icon .sprite{display:block;height:var(--portrait);width:var(--portrait);margin-left:-1.6vmin;position:relative;filter:drop-shadow(0 3px 1px #112a493d)}
+.visit-icon .sprite img{width:100%;height:100%;object-fit:contain}
+.fruit-picture{display:block;width:calc(var(--portrait)*.81);height:calc(var(--portrait)*.76);border:3px solid #722242;position:relative;top:7%;border-radius:53% 52% 62% 66%;transform:rotate(-17deg);background:radial-gradient(circle at 30% 23%,#fff7dd 3%,#ffb4a1 10%,#ff5152 23%,#ef3454 54%,#b11e53 86%);box-shadow:inset 0 -4px 1px #9b1844,0 4px 0 #91c6db}
+.fruit-picture:before,.fruit-picture:after{content:'';position:absolute;top:-26%;height:35%;width:49%;left:44%;border-radius:87% 6%;background:#76d951;border:2px solid #266246}
+.fruit-picture:after{transform:scaleX(-1);left:1%;background:#4bbc58}
+.visit-tools .sunbtn .ic,.buddy-area .cards-back .ic{width:1.5em;height:1.5em;display:inline-block;vertical-align:middle}
+@media(max-width:700px){.player65 .cinema-bar strong{display:none}.scene .club-key.road-go{gap:.15em}.visit-tools .visit-choice .visit-icon{--portrait:clamp(42px,12vw,64px)}}
+@media(max-width:520px){.player65 .road-label,.cutscene__caption .road-label,.chapter-actions .road-label{display:none}.player65 .cinema-bar .road-go{margin-left:auto}.scene .buddy-area.visit .visit-choice{padding:.4em;min-width:39vw}}
+@media(max-height:570px) and (orientation:landscape){.scene.buddies .buddy-top{position:absolute;right:3%;top:3%;width:auto;z-index:8}.scene.buddies.in-story-visit .buddy-top{position:absolute;top:4%}.buddy-area.visit{gap:8px}.buddy-area.visit .visit-choice{min-height:88px}.visit-tools .visit-choice .visit-icon{--portrait:46px}.buddy-area.visit .pet{height:27dvh;width:27dvh}.buddy-top .road-label{display:none}}
