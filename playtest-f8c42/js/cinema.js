@@ -17,7 +17,7 @@ export const programs = {
 const reviewed=new Set(["caracas-01", "caracas-02", "caracas-03", "caracas-04", "caracas-05", "caracas-06", "caracas-07", "caracas-08", "caracas-09", "caracas-10", "caracas-11", "snow-03", "snow-05", "snow-06", "snow-07"]);
 // The full films have their own soundtracks. The original Caracas feature
 // stays in the main game. New films live in the practice preview.
-const previewFilms=new Set(['snow']);
+const previewFilms=new Set(['snow','sea','savedada','savemama','rainbow','wishstar']);
 function filmSource(id,index,branch){
  if(index==null){
    if(id==='car')return 'video/caracas.mp4';
